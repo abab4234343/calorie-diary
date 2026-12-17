@@ -256,6 +256,11 @@ button { cursor: pointer; }
 .goal-row input { width: 90px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
 .goal-chips { display: flex; gap: 6px; }
 .goal-chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 3px 12px; font-size: 12px; color: var(--muted); }
+.macro-goal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 2px; }
+.macro-goal-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.macro-goal-input { display: flex; align-items: center; gap: 4px; }
+.macro-goal-input input { width: 100%; min-width: 0; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; text-align: center; }
+.macro-goal-input b { font-weight: 400; font-size: 12px; }
 
 /* ---------- exercise ---------- */
 .workout-add-btn { display: block; width: 100%; margin-top: 2px; }

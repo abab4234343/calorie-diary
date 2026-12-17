@@ -138,7 +138,21 @@
         <button type="button" data-goal="1800">1800</button>
         <button type="button" data-goal="2000">2000</button>
       </div>
-      <p class="hint" id="macro-goal-text"></p>
+    </section>
+
+    <section class="card">
+      <div class="section-head"><h2>三大营养素目标</h2><span class="muted">每日 · 可调</span></div>
+      <p class="muted">首页的碳水 / 蛋白质 / 脂肪进度条按这里的目标算。默认按每日热量目标自动换算，也可以自己填。</p>
+      <div class="macro-goal-grid">
+        <label class="macro-goal-field"><span>碳水化合物</span><span class="macro-goal-input"><input id="macro-carbs-input" type="number" min="0" max="600" step="1" inputmode="numeric" aria-label="碳水化合物目标（克）"><b>g</b></span></label>
+        <label class="macro-goal-field"><span>蛋白质</span><span class="macro-goal-input"><input id="macro-protein-input" type="number" min="0" max="600" step="1" inputmode="numeric" aria-label="蛋白质目标（克）"><b>g</b></span></label>
+        <label class="macro-goal-field"><span>脂肪</span><span class="macro-goal-input"><input id="macro-fat-input" type="number" min="0" max="600" step="1" inputmode="numeric" aria-label="脂肪目标（克）"><b>g</b></span></label>
+      </div>
+      <div class="btn-row">
+        <button class="primary-btn" id="macro-goal-save" type="button">保存目标</button>
+        <button class="secondary-btn" id="macro-goal-reset" type="button">恢复自动</button>
+      </div>
+      <p class="hint" id="macro-goal-hint"></p>
     </section>
 
     <section class="card">

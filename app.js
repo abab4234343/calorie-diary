@@ -13,7 +13,7 @@
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
   // ---------- state ----------
-  var state = { goal: 1500, weight: 60, entries: [], workouts: [] };
+  var state = { goal: 1500, weight: 60, entries: [], workouts: [], macroGoals: null };
   try {
     var raw = localStorage.getItem(STORE_KEY);
     if (raw) {
@@ -23,6 +23,7 @@
         state.weight = Number(saved.weight) > 0 ? Number(saved.weight) : 60;
         state.entries = Array.isArray(saved.entries) ? saved.entries : [];
         state.workouts = Array.isArray(saved.workouts) ? saved.workouts : [];
+        state.macroGoals = normalizeMacroGoals(saved.macroGoals);
       }
     }
   } catch (e) { /* localStorage unavailable — still usable in memory */ }
@@ -138,7 +139,16 @@
     return out;
   }
 
+  function normalizeMacroGoals(x) {
+    if (!x || typeof x !== 'object') return null;
+    var c = Number(x.carbs), p = Number(x.protein), f = Number(x.fat);
+    if (!isFinite(c) || !isFinite(p) || !isFinite(f)) return null;
+    if (c < 0 || p < 0 || f < 0 || c > 600 || p > 600 || f > 600) return null;
+    return { carbs: Math.round(c), protein: Math.round(p), fat: Math.round(f) };
+  }
+
   function macroGoals(goal) {
+    if (state.macroGoals) return state.macroGoals;
     return {
       carbs: Math.round(goal * 0.5 / 4),
       protein: Math.round(goal * 0.2 / 4),
@@ -682,7 +692,12 @@
     $('#weight-input').value = state.weight;
     $('#weight-hint').textContent = '当前 ' + state.weight + ' kg。改体重只影响之后的运动消耗估算；已记的记录保留当时体重。';
     var g = macroGoals(state.goal);
-    $('#macro-goal-text').textContent = '按 碳水 50% / 蛋白质 20% / 脂肪 30% 估算：碳水 ' + g.carbs + ' g · 蛋白质 ' + g.protein + ' g · 脂肪 ' + g.fat + ' g';
+    $('#macro-carbs-input').value = g.carbs;
+    $('#macro-protein-input').value = g.protein;
+    $('#macro-fat-input').value = g.fat;
+    var macroKcal = g.carbs * 4 + g.protein * 4 + g.fat * 9;
+    $('#macro-goal-hint').textContent = (state.macroGoals ? '自定义目标' : '自动：按每日热量 50% / 20% / 30% 换算') +
+      ' · 三大营养素折合约 ' + fmt(macroKcal) + ' kcal（每日目标 ' + fmt(state.goal) + ' kcal）';
   }
 
   // ---------- events ----------
@@ -750,6 +765,22 @@
       else showToast('请输入 800–5000 的数字');
       return;
     }
+    if (el.id === 'macro-goal-save') {
+      var mcs = $('#macro-carbs-input').value.trim(), mps = $('#macro-protein-input').value.trim(), mfs = $('#macro-fat-input').value.trim();
+      var mc = Number(mcs), mp = Number(mps), mf = Number(mfs);
+      if (mcs !== '' && mps !== '' && mfs !== '' && isFinite(mc) && isFinite(mp) && isFinite(mf) &&
+          mc >= 0 && mp >= 0 && mf >= 0 && mc <= 600 && mp <= 600 && mf <= 600) {
+        state.macroGoals = { carbs: Math.round(mc), protein: Math.round(mp), fat: Math.round(mf) };
+        saveState(); renderMe(); renderHome(); showToast('已保存三大营养素目标');
+      } else showToast('请输入 0–600 的数字（克）');
+      return;
+    }
+    if (el.id === 'macro-goal-reset') {
+      state.macroGoals = null;
+      saveState(); renderMe(); renderHome();
+      showToast('已恢复：按每日热量自动换算');
+      return;
+    }
     if (el.id === 'weight-save') {
       var w = Number($('#weight-input').value);
       if (isFinite(w) && w >= 30 && w <= 200) { state.weight = Math.round(w * 10) / 10; saveState(); renderMe(); renderHome(); renderExerciseList(); showToast('已保存：体重 ' + state.weight + ' kg'); }
@@ -757,7 +788,7 @@
       return;
     }
     if (el.id === 'export-btn') {
-      var payload = JSON.stringify({ app: 'foodlog', version: 2, exportedAt: new Date().toISOString(), goal: state.goal, weight: state.weight, entries: state.entries, workouts: state.workouts }, null, 2);
+      var payload = JSON.stringify({ app: 'foodlog', version: 3, exportedAt: new Date().toISOString(), goal: state.goal, weight: state.weight, macroGoals: state.macroGoals, entries: state.entries, workouts: state.workouts }, null, 2);
       var blob = new Blob([payload], { type: 'application/json' });
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'foodlog-backup.json';
       document.body.appendChild(a); a.click(); a.remove();
@@ -810,6 +841,7 @@
             state.workouts = Array.isArray(j.workouts) ? j.workouts : [];
             if (Number(j.goal) > 0) state.goal = Number(j.goal);
             if (Number(j.weight) > 0) state.weight = Number(j.weight);
+            state.macroGoals = normalizeMacroGoals(j.macroGoals);
             saveState(); renderHome(); renderMe(); showToast('已导入 ' + state.entries.length + ' 条食物' + (state.workouts.length ? ' + ' + state.workouts.length + ' 条运动' : ''));
           } else showToast('文件格式不对');
         } catch (err) { showToast('文件读不出来'); }
