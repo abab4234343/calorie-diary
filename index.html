@@ -75,7 +75,10 @@
       <div id="meal-list"></div>
     </section>
 
-    <button class="primary-btn big" id="quick-add" type="button">＋ 记一笔</button>
+    <div class="home-actions">
+      <button class="primary-btn big" id="quick-add" type="button">＋ 记一笔</button>
+      <button class="secondary-btn big scan-entry-btn" id="scan-entry" type="button">📷 扫码录入</button>
+    </div>
   </main>
 
   <!-- ============ 食物 ============ -->
@@ -109,6 +112,74 @@
     <div id="exercise-list" class="food-list"></div>
 
     <p class="hint source-note">强度按 MET 分级：低 &lt;3.0 · 中 3.0–5.9 · 高 ≥6.0 MET。消耗按 MET × 体重(kg) × 时长(h) 估算，实际因年龄、体脂、动作效率有 ±10–20% 差异。<br>MET 数据：<a href="https://pacompendium.com/adult-compendium/" target="_blank" rel="noopener">2024 Adult Compendium of Physical Activities</a></p>
+  </main>
+
+  <!-- ============ 数据统计 ============ -->
+  <main class="view hidden" id="view-stats">
+    <div class="stat-top">
+      <div>
+        <p class="eyebrow">数据统计</p>
+        <h2>周小结 · 月结</h2>
+      </div>
+      <div class="segmented" id="stats-period-toggle" role="tablist" aria-label="统计周期">
+        <button type="button" class="seg-btn active" data-stats-period="week" role="tab">周小结</button>
+        <button type="button" class="seg-btn" data-stats-period="month" role="tab">月结</button>
+      </div>
+    </div>
+    <div id="stats-content"></div>
+  </main>
+
+  <!-- ============ 社区 ============ -->
+  <main class="view hidden" id="view-community">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">社区 · 知识百科</p>
+        <h2>每日健康知识</h2>
+      </div>
+      <span class="daily-badge" id="knowledge-date">每日更新</span>
+    </div>
+    <div id="community-content"></div>
+  </main>
+
+  <!-- ============ 皮肤中心 ============ -->
+  <main class="view hidden" id="view-skin">
+    <div class="page-head subpage-head">
+      <button class="ghost-btn" type="button" data-tab="me">← 我的</button>
+      <div>
+        <p class="eyebrow">外观</p>
+        <h2>皮肤中心</h2>
+      </div>
+    </div>
+    <p class="muted skin-intro">选一个喜欢的配色，全站立即换肤并记住选择。</p>
+    <div id="skin-grid" class="skin-grid"></div>
+  </main>
+
+  <!-- ============ 扫码录入 ============ -->
+  <main class="view hidden" id="view-scan">
+    <div class="page-head subpage-head">
+      <button class="ghost-btn" type="button" data-tab="home">← 返回</button>
+      <div>
+        <p class="eyebrow">扫码录入</p>
+        <h2>扫条码，记食物</h2>
+      </div>
+    </div>
+    <section class="card scan-card">
+      <div class="scanner-frame" id="scanner-frame" aria-hidden="true"><span>📷</span><small>把条码对准这里</small></div>
+      <video id="scan-video" class="scan-video hidden" playsinline muted></video>
+      <div class="scan-actions">
+        <button class="primary-btn" id="scan-camera-btn" type="button">打开摄像头扫描</button>
+        <span class="hint" id="scan-status">也可以输入条码试试</span>
+      </div>
+      <div class="scan-input-row">
+        <input id="scan-code-input" type="text" inputmode="numeric" autocomplete="off" placeholder="输入条码（演示：6900000000014）" aria-label="输入条码">
+        <button class="secondary-btn" id="scan-lookup-btn" type="button">查条码</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="section-head"><h2>演示条码</h2><span class="muted">点一下直接试</span></div>
+      <div id="scan-samples" class="scan-samples"></div>
+      <p class="hint">真机扫码需要允许浏览器使用摄像头（GitHub Pages 的 HTTPS 可用）。点条码会直接打开对应的食物详情，再选份量和餐次就能记入今日。</p>
+    </section>
   </main>
 
   <!-- ============ 我的 ============ -->
@@ -156,6 +227,12 @@
     </section>
 
     <section class="card">
+      <div class="section-head"><h2>皮肤中心</h2><span class="muted" id="current-skin-name">薄荷晨光</span></div>
+      <p class="muted">换一套配色，首页、按钮和卡片会一起变。</p>
+      <button class="secondary-btn" id="go-skin" type="button">进入皮肤中心 →</button>
+    </section>
+
+    <section class="card">
       <div class="section-head"><h2>数据</h2></div>
       <p class="muted">记录存在这台设备的浏览器里（localStorage），不上传。换手机前先导出备份。</p>
       <div class="btn-row">
@@ -177,6 +254,8 @@
     <button type="button" data-tab="home" class="tab active">今日</button>
     <button type="button" data-tab="food" class="tab">食物</button>
     <button type="button" data-tab="exercise" class="tab">运动</button>
+    <button type="button" data-tab="stats" class="tab">统计</button>
+    <button type="button" data-tab="community" class="tab">社区</button>
     <button type="button" data-tab="me" class="tab">我的</button>
   </nav>
 </div>
@@ -190,6 +269,8 @@
 
 <script src="foods.js"></script>
 <script src="exercises.js"></script>
+<script src="knowledge.js"></script>
+<script src="barcodes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -5,6 +5,9 @@
 
   var FOODS = window.FOODS || [];
   var EXERCISES = window.EXERCISES || [];
+  var KNOWLEDGE = window.KNOWLEDGE_ARTICLES || [];
+  var COMMUNITY_SEED = window.COMMUNITY_SEED || [];
+  var BARCODE_ALIASES = window.BARCODE_ALIASES || [];
   var FOOD_BY_ID = new Map(FOODS.map(function (f) { return [f.id, f]; }));
   var EXERCISE_BY_ID = new Map(EXERCISES.map(function (e) { return [e.id, e]; }));
   var MEALS = ['早餐', '午餐', '晚餐', '加餐'];
@@ -13,7 +16,7 @@
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
   // ---------- state ----------
-  var state = { goal: 1500, weight: 60, entries: [], workouts: [], macroGoals: null };
+  var state = { goal: 1500, weight: 60, entries: [], workouts: [], macroGoals: null, weightLog: [], skin: 'mint', communityPosts: [], communityLikes: [] };
   try {
     var raw = localStorage.getItem(STORE_KEY);
     if (raw) {
@@ -24,14 +27,29 @@
         state.entries = Array.isArray(saved.entries) ? saved.entries : [];
         state.workouts = Array.isArray(saved.workouts) ? saved.workouts : [];
         state.macroGoals = normalizeMacroGoals(saved.macroGoals);
+        state.weightLog = Array.isArray(saved.weightLog) ? saved.weightLog : [];
+        state.skin = normalizeSkin(saved.skin);
+        state.communityPosts = Array.isArray(saved.communityPosts) ? saved.communityPosts : [];
+        state.communityLikes = Array.isArray(saved.communityLikes) ? saved.communityLikes : [];
       }
     }
   } catch (e) { /* localStorage unavailable — still usable in memory */ }
 
   var ui = {
     tab: 'home', query: '', category: '全部', detail: null, pendingMeal: '早餐',
-    exQuery: '', exCategory: '全部', exIntensity: '全部', exDetail: null
+    exQuery: '', exCategory: '全部', exIntensity: '全部', exDetail: null,
+    statsPeriod: 'week', communityCat: '全部'
   };
+  var SKINS = [
+    { id: 'mint', name: '薄荷晨光', desc: '清爽绿 · 默认', colors: ['#0f766e', '#d9f0ea', '#f4f6f4'] },
+    { id: 'sakura', name: '樱花奶昔', desc: '温柔粉', colors: ['#c35a7d', '#fae1e9', '#fdf4f7'] },
+    { id: 'ocean', name: '海盐汽水', desc: '清爽蓝', colors: ['#1f6f9d', '#d9edf8', '#f1f7fb'] },
+    { id: 'sunset', name: '橘子汽水', desc: '元气橙', colors: ['#c06b1b', '#ffecd2', '#fbf4ea'] }
+  ];
+  function normalizeSkin(v) {
+    return SKINS.some(function (s) { return s.id === v; }) ? v : 'mint';
+  }
+  var scanStream = null, scanTimer = null;
   var MASCOT_TIPS = [
     '鼠鼠盯着你的碗呢——吃什么都得记上。',
     '鸡胸肉、鸡蛋、豆腐，蛋白管够，鼠鼠点头。',
@@ -65,6 +83,17 @@
     var m = String(d.getMonth() + 1).padStart(2, '0');
     var day = String(d.getDate()).padStart(2, '0');
     return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function dateToStr(d) {
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function dateCN(s) {
+    var p = String(s || '').split('-');
+    return p.length === 3 ? Number(p[1]) + '月' + Number(p[2]) + '日' : s;
   }
 
   function dateLabel() {
@@ -154,6 +183,131 @@
       protein: Math.round(goal * 0.2 / 4),
       fat: Math.round(goal * 0.3 / 9)
     };
+  }
+
+  // ---------- 数据统计：周小结 / 月结 ----------
+  function periodRange(period) {
+    var now = new Date();
+    var end = dateToStr(now);
+    var start;
+    if (period === 'month') {
+      start = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-01';
+    } else {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var wd = d.getDay();
+      d.setDate(d.getDate() - (wd === 0 ? 6 : wd - 1));
+      start = dateToStr(d);
+    }
+    var days = Math.round((new Date(end + 'T00:00:00') - new Date(start + 'T00:00:00')) / 86400000) + 1;
+    return { start: start, end: end, days: Math.max(1, days), label: period === 'month' ? '月结' : '周小结', short: period === 'month' ? '本月' : '本周' };
+  }
+
+  function logWeightToday(w) {
+    var t = todayStr(), hit = null;
+    for (var i = 0; i < state.weightLog.length; i++) if (state.weightLog[i].date === t) hit = state.weightLog[i];
+    if (hit) hit.weight = w;
+    else state.weightLog.push({ date: t, weight: w });
+    state.weightLog.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  }
+
+  function weightStatsFor(r) {
+    var wl = (state.weightLog || []).filter(function (x) { return x && x.date && isFinite(Number(x.weight)); })
+      .slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var inside = wl.filter(function (x) { return x.date >= r.start && x.date <= r.end; });
+    var before = wl.filter(function (x) { return x.date < r.start; });
+    var pts = inside.slice();
+    if (before.length && pts.length) pts = [before[before.length - 1]].concat(pts);
+    if (pts.length < 2) return { ok: false };
+    var first = pts[0], last = pts[pts.length - 1];
+    var dd = Math.max(1, Math.round((new Date(last.date + 'T00:00:00') - new Date(first.date + 'T00:00:00')) / 86400000));
+    var change = Math.round((Number(first.weight) - Number(last.weight)) * 10) / 10;
+    var speed = Math.round(change / dd * 70) / 10;
+    return { ok: true, first: first, last: last, change: change, speed: speed };
+  }
+
+  function periodStats(period) {
+    var r = periodRange(period);
+    var es = state.entries.filter(function (e) { return e.date >= r.start && e.date <= r.end; });
+    var ws = state.workouts.filter(function (w) { return w.date >= r.start && w.date <= r.end; });
+    var intake = sum(es, entryKcal), burn = sum(ws, workoutKcal);
+    var minutes = sum(ws, function (w) { return Number(w.minutes) || 0; });
+    var daySet = {};
+    es.concat(ws).forEach(function (x) { if (x.date) daySet[x.date] = 1; });
+    var activeDays = Object.keys(daySet).length;
+    var mt = macroTotals(es);
+    var macroKcal = mt.carbs * 4 + mt.protein * 4 + mt.fat * 9;
+    var pctC = macroKcal ? Math.round(mt.carbs * 4 / macroKcal * 100) : 0;
+    var pctP = macroKcal ? Math.round(mt.protein * 4 / macroKcal * 100) : 0;
+    var pctF = macroKcal ? Math.round(mt.fat * 9 / macroKcal * 100) : 0;
+    var top = {};
+    es.forEach(function (e) {
+      var f = FOOD_BY_ID.get(e.foodId);
+      var n = f ? f.name : (e.name || e.foodId);
+      top[n] = (top[n] || 0) + entryKcal(e);
+    });
+    var topFoods = Object.keys(top).map(function (k) { return [k, top[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
+    var mealK = MEALS.map(function (m) { return sum(es.filter(function (e) { return e.meal === m; }), entryKcal); });
+    var vegCount = 0;
+    es.forEach(function (e) { var f = FOOD_BY_ID.get(e.foodId); if (f && /蔬菜|水果/.test(f.category || '')) vegCount++; });
+    var w = weightStatsFor(r);
+    return {
+      range: r, entries: es, workouts: ws, intake: intake, burn: burn, net: intake - burn,
+      avgIntake: intake / r.days, avgBurn: burn / r.days, minutes: minutes, workoutCount: ws.length,
+      activeDays: activeDays, macro: mt, macroKcal: macroKcal, pctC: pctC, pctP: pctP, pctF: pctF,
+      topFoods: topFoods, mealK: mealK, vegCount: vegCount, weight: w
+    };
+  }
+
+  function dietAdvice(st) {
+    if (!st.entries.length) return '本期还没有饮食记录。去「今日」记几笔，就能看到自己的饮食分析了。';
+    var out = [];
+    if (st.pctC < 50 || st.pctC > 65) out.push('碳水供能 ' + st.pctC + '%（推荐 50–65%）');
+    if (st.pctP < 10 || st.pctP > 20) out.push('蛋白质供能 ' + st.pctP + '%（推荐 10–20%）');
+    if (st.pctF < 20 || st.pctF > 30) out.push('脂肪供能 ' + st.pctF + '%（推荐 20–30%）');
+    var base = out.length ? '三大营养素比例可优化：' + out.join('，') + '。' : '三大营养素供能比落在推荐范围内（碳水 50–65%、蛋白质 10–20%、脂肪 20–30%）。';
+    if (st.avgIntake > state.goal) base += ' 日均摄入比每日目标多 ' + fmt(st.avgIntake - state.goal) + ' kcal。';
+    if (!st.vegCount) base += ' 本期蔬菜水果记录偏少，下一餐加一份青菜或水果。';
+    return base;
+  }
+
+  function renderStats() {
+    var st = periodStats(ui.statsPeriod || 'week'), r = st.range, w = st.weight;
+    $$('.seg-btn[data-stats-period]').forEach(function (b) { b.classList.toggle('active', b.dataset.statsPeriod === ui.statsPeriod); });
+    var summary = (st.entries.length || st.workouts.length)
+      ? r.short + '记录了 ' + st.activeDays + ' 天：日均摄入 ' + fmt(st.avgIntake) + ' kcal，运动 ' + fmt(st.minutes) + ' 分钟' +
+        (w.ok ? '，' + (w.change >= 0 ? '已减 ' : '已增 ') + Math.abs(w.change).toFixed(1) + ' kg' : '') + '。'
+      : r.short + '还没有记录，先从「今日」记一笔吧。';
+    var weightValue = w.ok ? Math.abs(w.speed).toFixed(1) + '<small> kg/周</small>' : '—';
+    var weightSub = w.ok
+      ? (w.change > 0 ? '已减 ' : w.change < 0 ? '已增 ' : '体重持平 ') + Math.abs(w.change).toFixed(1) + ' kg · ' + dateCN(w.first.date) + ' → ' + dateCN(w.last.date)
+      : '记两次体重后自动算减重速度';
+    var weightBadge = w.ok ? (w.change > 0 ? '<span class="stat-badge">↓</span>' : w.change < 0 ? '<span class="stat-badge">↑</span>' : '') : '';
+    var html = '<p class="stats-range">' + dateCN(r.start) + ' – ' + dateCN(r.end) + ' · 共 ' + r.days + ' 天</p>' +
+      '<div class="stats-summary"><b>' + r.label + '</b>：' + esc(summary) + '</div>' +
+      '<div class="stat-grid">' +
+        '<div class="stat-tile"><span class="stat-label">热量摄入</span><span class="stat-value">' + fmt(st.intake) + '<small> kcal</small></span><span class="stat-sub">日均 ' + fmt(st.avgIntake) + ' kcal · 目标 ' + fmt(state.goal) + '</span></div>' +
+        '<div class="stat-tile"><span class="stat-label">运动时长</span><span class="stat-value">' + fmt(st.minutes) + '<small> 分钟</small></span><span class="stat-sub">' + st.workoutCount + ' 次 · ' + fmt(st.burn) + ' kcal</span></div>' +
+        '<div class="stat-tile' + (w.ok && w.change > 0 ? ' good' : '') + '"><span class="stat-label">减重速度</span><span class="stat-value">' + weightValue + weightBadge + '</span><span class="stat-sub">' + weightSub + '</span></div>' +
+        '<div class="stat-tile"><span class="stat-label">记录天数</span><span class="stat-value">' + st.activeDays + '<small> 天</small></span><span class="stat-sub">净摄入 ' + fmt(st.net) + ' kcal</span></div>' +
+      '</div>' +
+      '<section class="card stats-block"><div class="section-head"><h2>饮食分析</h2><span class="muted">' + r.label + '</span></div>' +
+        (st.entries.length ?
+          '<div class="macro-row"><div class="macro-head"><span>碳水化合物</span><span><b>' + st.pctC + '%</b> · ' + fmt(st.macro.carbs) + ' g</span></div><div class="bar"><i style="width:' + Math.min(100, st.pctC) + '%"></i></div></div>' +
+          '<div class="macro-row"><div class="macro-head"><span>蛋白质</span><span><b>' + st.pctP + '%</b> · ' + fmt(st.macro.protein) + ' g</span></div><div class="bar prot"><i style="width:' + Math.min(100, st.pctP) + '%"></i></div></div>' +
+          '<div class="macro-row"><div class="macro-head"><span>脂肪</span><span><b>' + st.pctF + '%</b> · ' + fmt(st.macro.fat) + ' g</span></div><div class="bar fat"><i style="width:' + Math.min(100, st.pctF) + '%"></i></div></div>' +
+          '<ul class="diet-list"><li><span>日均热量 / 目标</span><b>' + fmt(st.avgIntake) + ' / ' + fmt(state.goal) + ' kcal</b></li>' +
+          '<li><span>餐次分布</span><b>' + MEALS.map(function (m, i) { return m + ' ' + (st.intake ? Math.round(st.mealK[i] / st.intake * 100) : 0) + '%'; }).join(' · ') + '</b></li>' +
+          '<li><span>水果蔬菜记录</span><b>' + st.vegCount + ' 条</b></li>' +
+          (st.topFoods.length ? '<li><span>吃得最多</span><b>' + st.topFoods.map(function (x) { return esc(x[0]) + ' ' + fmt(x[1]) + ' kcal'; }).join('、') + '</b></li>' : '') +
+          '</ul><p class="diet-note">' + esc(dietAdvice(st)) + '</p>'
+          : '<p class="muted">本期没有饮食记录，暂无饮食分析。</p>') +
+      '</section>' +
+      '<section class="card stats-block"><div class="section-head"><h2>减重速度</h2><span class="muted">' + r.short + '</span></div>' +
+        (w.ok ? '<p>本期 ' + (w.change > 0 ? '已减 ' : w.change < 0 ? '已增 ' : '保持 ') + '<b>' + Math.abs(w.change).toFixed(1) + ' kg</b>，约 <b>' + Math.abs(w.speed).toFixed(1) + ' kg/周</b>。</p>' : '<p class="muted">还没有足够的体重记录。每次在「我的」保存体重，或直接在下面记：</p>') +
+        '<div class="weight-quick"><input id="stats-weight-input" type="number" min="30" max="200" step="0.5" value="' + esc(state.weight) + '" aria-label="今日体重"><span>kg</span><button class="secondary-btn" id="stats-weight-save" type="button">记今日体重</button></div>' +
+        '<p class="detail-note">按世界卫生组织建议，每周减 0.5–1 kg 是常见的安全速度。</p>' +
+      '</section>';
+    $('#stats-content').innerHTML = html;
   }
 
   // ---------- render: 今日 ----------
@@ -675,15 +829,20 @@
 
   // ---------- tabs ----------
   function switchTab(tab) {
+    if (ui.tab === 'scan' && tab !== 'scan') stopScanCamera();
     ui.tab = tab;
-    ['home', 'food', 'exercise', 'me'].forEach(function (x) {
+    ['home', 'food', 'exercise', 'stats', 'community', 'me', 'skin', 'scan'].forEach(function (x) {
       $('#view-' + x).classList.toggle('hidden', x !== tab);
     });
     $$('.tabbar .tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
     if (tab === 'home') renderHome();
     if (tab === 'food') renderFoodList();
     if (tab === 'exercise') renderExerciseList();
+    if (tab === 'stats') renderStats();
+    if (tab === 'community') renderCommunity();
     if (tab === 'me') renderMe();
+    if (tab === 'skin') renderSkinCenter();
+    if (tab === 'scan') renderScan();
     window.scrollTo(0, 0);
   }
 
@@ -698,6 +857,148 @@
     var macroKcal = g.carbs * 4 + g.protein * 4 + g.fat * 9;
     $('#macro-goal-hint').textContent = (state.macroGoals ? '自定义目标' : '自动：按每日热量 50% / 20% / 30% 换算') +
       ' · 三大营养素折合约 ' + fmt(macroKcal) + ' kcal（每日目标 ' + fmt(state.goal) + ' kcal）';
+    var cs = $('#current-skin-name');
+    if (cs) cs.textContent = skinName(state.skin);
+  }
+
+  function skinName(id) {
+    for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i].name;
+    return '薄荷晨光';
+  }
+
+  function applySkin() {
+    var id = normalizeSkin(state.skin);
+    document.documentElement.setAttribute('data-skin', id);
+    var sk = null;
+    SKINS.forEach(function (s) { if (s.id === id) sk = s; });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && sk) meta.setAttribute('content', sk.colors[0]);
+  }
+
+  function renderSkinCenter() {
+    $('#skin-grid').innerHTML = SKINS.map(function (s) {
+      return '<button class="skin-card' + (s.id === state.skin ? ' active' : '') + '" type="button" data-skin-id="' + s.id + '">' +
+        '<div class="skin-preview">' + s.colors.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</div>' +
+        '<div class="skin-name">' + esc(s.name) + (s.id === state.skin ? '<small>使用中</small>' : '') + '</div>' +
+        '<div class="skin-desc">' + esc(s.desc) + '</div></button>';
+    }).join('');
+  }
+
+  // ---------- 社区 · 每日知识百科 ----------
+  function dailyKnowledge() {
+    if (!KNOWLEDGE.length) return [];
+    var seed = Number(todayStr().replace(/-/g, '')) % KNOWLEDGE.length;
+    var out = [];
+    for (var i = 0; i < Math.min(3, KNOWLEDGE.length); i++) out.push(KNOWLEDGE[(seed + i * 7) % KNOWLEDGE.length]);
+    return out;
+  }
+
+  function renderCommunity() {
+    var now = new Date();
+    $('#knowledge-date').textContent = '每日更新 · ' + (now.getMonth() + 1) + '月' + now.getDate() + '日';
+    var cats = ['全部'];
+    KNOWLEDGE.forEach(function (k) { if (cats.indexOf(k.category) < 0) cats.push(k.category); });
+    var daily = dailyKnowledge();
+    var dailyHTML = '<section class="daily-card">' +
+      '<div class="section-head"><h2>今日更新</h2><span class="muted">每天 00:00 换一批</span></div>' +
+      daily.map(function (k) {
+        return '<div class="daily-pick"><span class="kb-cat">' + esc(k.category) + '</span><b>' + esc(k.title) + '</b>' +
+          '<div class="kb-summary">' + esc(k.summary) + '</div></div>';
+      }).join('') + '</section>';
+    var list = KNOWLEDGE.filter(function (k) { return ui.communityCat === '全部' || k.category === ui.communityCat; });
+    var listHTML = '<section class="stats-block"><div class="section-head"><h2>知识百科</h2><span class="muted">共 ' + KNOWLEDGE.length + ' 篇 · 点开看全文</span></div>' +
+      '<div class="kb-chips">' + cats.map(function (c) {
+        return '<button class="kb-chip' + (ui.communityCat === c ? ' active' : '') + '" type="button" data-kb-cat="' + esc(c) + '">' + esc(c) + '</button>';
+      }).join('') + '</div>' +
+      list.map(function (k) {
+        return '<details class="kb-item"><summary><span class="kb-cat">' + esc(k.category) + '</span>' + esc(k.title) + '</summary>' +
+          '<p class="kb-body">' + esc(k.body) + '</p><p class="kb-source">来源：' + esc(k.source) + ' · 约 ' + (k.mins || 2) + ' 分钟</p></details>';
+      }).join('') + '</section>';
+    var allPosts = COMMUNITY_SEED.concat(state.communityPosts || []);
+    allPosts.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    var postsHTML = '<section class="stats-block"><div class="section-head"><h2>社区分享</h2><span class="muted">' + allPosts.length + ' 条</span></div>' +
+      allPosts.map(function (p) {
+        var liked = state.communityLikes.indexOf(p.id) >= 0;
+        var likes = (Number(p.likes) || 0) + (liked ? 1 : 0);
+        return '<div class="community-post"><div class="post-head"><span>' + esc(p.author || '匿名') + ' · ' + esc(p.category || '') + ' · ' + esc(dateCN(p.date)) + '</span>' + (p.mine ? '<button class="post-del" type="button" data-del-post="' + esc(p.id) + '">删除</button>' : '') + '</div>' +
+          '<div class="post-title">' + esc(p.title) + '</div><p class="post-body">' + esc(p.body) + '</p>' +
+          (p.source ? '<p class="kb-source">来源：' + esc(p.source) + '</p>' : '') +
+          '<div class="post-actions"><button class="post-like' + (liked ? ' liked' : '') + '" type="button" data-like-post="' + esc(p.id) + '">' + (liked ? '♥' : '♡') + ' ' + likes + '</button></div></div>';
+      }).join('') + '</section>';
+    var uploadHTML = '<section class="card community-upload">' +
+      '<div class="section-head"><h2>上传知识</h2><span class="muted">发布到社区 · 存在本机</span></div>' +
+      '<input id="community-upload-title" type="text" maxlength="60" placeholder="标题：分享一个饮食 / 运动 / 健康小知识">' +
+      '<div class="upload-row"><select id="community-upload-cat" aria-label="分类"><option>饮食</option><option>运动</option><option>健康</option><option>营养</option><option>减重</option></select>' +
+      '<input id="community-upload-source" type="text" placeholder="来源（可选）"></div>' +
+      '<textarea id="community-upload-body" rows="3" placeholder="写下你的小知识…"></textarea>' +
+      '<button class="primary-btn" id="community-upload-submit" type="button">发布到社区</button>' +
+      '<p class="hint">上传内容只保存在这台设备的浏览器里。</p></section>';
+    $('#community-content').innerHTML = dailyHTML + listHTML + postsHTML + uploadHTML;
+  }
+
+  // ---------- 扫码录入 ----------
+  function setScanStatus(msg) {
+    var el = $('#scan-status');
+    if (el) el.textContent = msg;
+  }
+
+  function stopScanCamera() {
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (scanStream) {
+      try { scanStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      scanStream = null;
+    }
+    var v = $('#scan-video');
+    if (v) { try { v.pause(); } catch (e) {} v.classList.add('hidden'); v.srcObject = null; }
+    var b = $('#scan-camera-btn');
+    if (b) b.textContent = '打开摄像头扫描';
+  }
+
+  function startScanCamera() {
+    if (scanStream) { stopScanCamera(); setScanStatus('已关闭摄像头'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setScanStatus('这个浏览器打不开摄像头，请在下面手动输入条码。');
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (stream) {
+      scanStream = stream;
+      var v = $('#scan-video');
+      v.srcObject = stream; v.classList.remove('hidden'); v.play();
+      $('#scan-camera-btn').textContent = '关闭摄像头';
+      setScanStatus('摄像头已打开，把条码对准取景框…');
+      if ('BarcodeDetector' in window) {
+        try {
+          var bd = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code'] });
+          scanTimer = setInterval(function () {
+            if (!scanStream) return;
+            bd.detect(v).then(function (codes) { if (codes && codes.length) scanLookupCode(codes[0].rawValue); }).catch(function () {});
+          }, 500);
+        } catch (e) { setScanStatus('自动识别不可用，请手动输入条码。'); }
+      } else setScanStatus('这个浏览器不支持自动识别，请在下面手动输入条码。');
+    }).catch(function (err) {
+      setScanStatus('打不开摄像头：' + (err && err.message || '请检查权限') + '，可以手动输入条码。');
+    });
+  }
+
+  function scanLookupCode(raw) {
+    var code = String(raw || '').replace(/\s+/g, '');
+    var hit = null;
+    BARCODE_ALIASES.forEach(function (a) { if (code === a.code || code.indexOf(a.code) >= 0) hit = a; });
+    if (!hit) { setScanStatus('没找到这个条码。可以试试下面的演示条码，或直接搜索食物名称。'); showToast('未找到这个条码'); return; }
+    var f = FOOD_BY_ID.get(hit.foodId);
+    if (!f) { setScanStatus('条码对应的食物不在了。'); return; }
+    stopScanCamera();
+    setScanStatus('已识别：' + f.name + ' · ' + fmt(f.kcal) + ' kcal / ' + f.kcal_per);
+    openDetail(f.id);
+  }
+
+  function renderScan() {
+    $('#scan-samples').innerHTML = BARCODE_ALIASES.map(function (a) {
+      var f = FOOD_BY_ID.get(a.foodId);
+      if (!f) return '';
+      return '<button class="scan-sample" type="button" data-scan-code="' + a.code + '"><b>' + esc(f.name) + '</b><small>' + a.code + '</small></button>';
+    }).join('');
+    if (!$('#scan-status').textContent || $('#scan-status').textContent === '也可以输入条码试试') setScanStatus('也可以输入条码试试');
   }
 
   // ---------- events ----------
@@ -742,8 +1043,52 @@
       return;
     }
     if (el.id === 'quick-add') { switchTab('food'); $('#search-input').focus(); return; }
+    if (el.id === 'scan-entry') { switchTab('scan'); return; }
     if (el.id === 'go-me') { switchTab('me'); return; }
     if (el.id === 'go-exercise') { switchTab('exercise'); $('#exercise-search-input').focus(); return; }
+    if (el.id === 'go-skin') { switchTab('skin'); return; }
+    if (el.dataset.skinId != null) {
+      state.skin = normalizeSkin(el.dataset.skinId); saveState(); applySkin(); renderSkinCenter(); renderMe();
+      showToast('已换肤：' + skinName(state.skin)); return;
+    }
+    if (el.dataset.statsPeriod != null) { ui.statsPeriod = el.dataset.statsPeriod === 'month' ? 'month' : 'week'; renderStats(); return; }
+    if (el.dataset.kbCat != null) { ui.communityCat = el.dataset.kbCat; renderCommunity(); return; }
+    if (el.dataset.likePost != null) {
+      var likeId = el.dataset.likePost, li = state.communityLikes.indexOf(likeId);
+      if (li >= 0) state.communityLikes.splice(li, 1); else state.communityLikes.push(likeId);
+      saveState(); renderCommunity(); return;
+    }
+    if (el.dataset.delPost != null) {
+      state.communityPosts = state.communityPosts.filter(function (p) { return p.id !== el.dataset.delPost; });
+      saveState(); renderCommunity(); showToast('已删除'); return;
+    }
+    if (el.dataset.scanCode != null) { scanLookupCode(el.dataset.scanCode); return; }
+    if (el.id === 'scan-camera-btn') { startScanCamera(); return; }
+    if (el.id === 'scan-lookup-btn') {
+      var scv = ($('#scan-code-input') && $('#scan-code-input').value) || '';
+      if (!scv.trim()) showToast('先输入一个条码');
+      else scanLookupCode(scv);
+      return;
+    }
+    if (el.id === 'stats-weight-save') {
+      var swv = Number($('#stats-weight-input').value);
+      if (isFinite(swv) && swv >= 30 && swv <= 200) {
+        state.weight = Math.round(swv * 10) / 10; logWeightToday(state.weight); saveState(); renderStats(); renderMe(); renderExerciseList();
+        showToast('已记录今日体重：' + state.weight + ' kg');
+      } else showToast('请输入 30–200 的数字');
+      return;
+    }
+    if (el.id === 'community-upload-submit') {
+      var ct = ($('#community-upload-title').value || '').trim(), cb = ($('#community-upload-body').value || '').trim();
+      if (!ct || !cb) { showToast('请填写标题和内容'); return; }
+      state.communityPosts.unshift({
+        id: 'cp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), author: '我',
+        category: $('#community-upload-cat').value || '饮食', date: todayStr(), likes: 0,
+        title: ct, body: cb, source: ($('#community-upload-source').value || '').trim(), mine: true
+      });
+      saveState(); renderCommunity(); showToast('已发布到社区');
+      return;
+    }
     if (el.dataset.del != null) {
       state.entries = state.entries.filter(function (x) { return x.id !== el.dataset.del; });
       saveState(); renderHome(); showToast('已删除'); return;
@@ -783,12 +1128,12 @@
     }
     if (el.id === 'weight-save') {
       var w = Number($('#weight-input').value);
-      if (isFinite(w) && w >= 30 && w <= 200) { state.weight = Math.round(w * 10) / 10; saveState(); renderMe(); renderHome(); renderExerciseList(); showToast('已保存：体重 ' + state.weight + ' kg'); }
+      if (isFinite(w) && w >= 30 && w <= 200) { state.weight = Math.round(w * 10) / 10; logWeightToday(state.weight); saveState(); renderMe(); renderHome(); renderExerciseList(); showToast('已保存：体重 ' + state.weight + ' kg'); }
       else showToast('请输入 30–200 的数字');
       return;
     }
     if (el.id === 'export-btn') {
-      var payload = JSON.stringify({ app: 'foodlog', version: 3, exportedAt: new Date().toISOString(), goal: state.goal, weight: state.weight, macroGoals: state.macroGoals, entries: state.entries, workouts: state.workouts }, null, 2);
+      var payload = JSON.stringify({ app: 'foodlog', version: 4, exportedAt: new Date().toISOString(), goal: state.goal, weight: state.weight, macroGoals: state.macroGoals, weightLog: state.weightLog, skin: state.skin, communityPosts: state.communityPosts, communityLikes: state.communityLikes, entries: state.entries, workouts: state.workouts }, null, 2);
       var blob = new Blob([payload], { type: 'application/json' });
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'foodlog-backup.json';
       document.body.appendChild(a); a.click(); a.remove();
@@ -842,7 +1187,11 @@
             if (Number(j.goal) > 0) state.goal = Number(j.goal);
             if (Number(j.weight) > 0) state.weight = Number(j.weight);
             state.macroGoals = normalizeMacroGoals(j.macroGoals);
-            saveState(); renderHome(); renderMe(); showToast('已导入 ' + state.entries.length + ' 条食物' + (state.workouts.length ? ' + ' + state.workouts.length + ' 条运动' : ''));
+            if (Array.isArray(j.weightLog)) state.weightLog = j.weightLog;
+            if (j.skin) state.skin = normalizeSkin(j.skin);
+            if (Array.isArray(j.communityPosts)) state.communityPosts = j.communityPosts;
+            if (Array.isArray(j.communityLikes)) state.communityLikes = j.communityLikes;
+            applySkin(); saveState(); renderHome(); renderMe(); showToast('已导入 ' + state.entries.length + ' 条食物' + (state.workouts.length ? ' + ' + state.workouts.length + ' 条运动' : ''));
           } else showToast('文件格式不对');
         } catch (err) { showToast('文件读不出来'); }
         ev.target.value = '';
@@ -854,6 +1203,7 @@
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && (ui.detail || ui.exDetail)) closeDetail(); });
 
   // ---------- start ----------
+  applySkin();
   renderHome();
   renderFoodList();
   renderExerciseList();
