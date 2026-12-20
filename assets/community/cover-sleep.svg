@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="月亮、星星和睡眠插画">
+<defs><linearGradient id="slbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#222D57"/><stop offset="1" stop-color="#4B3A70"/></linearGradient></defs>
+<rect width="800" height="450" fill="url(#slbg)"/>
+<circle cx="400" cy="225" r="132" fill="#FFE69F"/><circle cx="443" cy="185" r="124" fill="#2B2F58"/>
+<g fill="#FFF4C9"><circle cx="115" cy="90" r="4"/><circle cx="223" cy="154" r="3"/><circle cx="625" cy="102" r="5"/><circle cx="690" cy="307" r="4"/><circle cx="148" cy="336" r="4"/><circle cx="535" cy="383" r="3"/><path d="M678 176l5 15 15 5-15 5-5 15-5-15-15-5 15-5z"/><path d="M203 253l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/></g>
+<text x="400" y="405" text-anchor="middle" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="30" font-weight="700" fill="#DCD3FF">成年人每晚 7–9 小时</text>
+</svg>

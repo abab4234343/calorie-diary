@@ -38,7 +38,7 @@
   var ui = {
     tab: 'home', query: '', category: '全部', detail: null, pendingMeal: '早餐',
     exQuery: '', exCategory: '全部', exIntensity: '全部', exDetail: null,
-    statsPeriod: 'week', communityCat: '全部'
+    statsPeriod: 'week', communityCat: '全部', communityShowAll: false
   };
   var SKINS = [
     { id: 'mint', name: '薄荷晨光', desc: '清爽绿 · 默认', colors: ['#0f766e', '#d9f0ea', '#f4f6f4'] },
@@ -893,43 +893,88 @@
     return out;
   }
 
+  // 社区改为大图卡片：每篇内容配一张本地 SVG 封面。个别文章用更贴题的封面，
+  // 其余按分类兜底；所有图片都随站点发布，不依赖外链图床。
+  var COMMUNITY_ART_BY_ID = {
+    'k-003': 'label', 'k-004': 'bubbletea', 'k-010': 'strength',
+    'k-015': 'water', 'k-016': 'sleep', 'p-004': 'community'
+  };
+  var COMMUNITY_ART_BY_CAT = {
+    '饮食': 'diet', '运动': 'exercise', '健康': 'health', '减重': 'weight',
+    '营养': 'nutrition', '公告': 'community'
+  };
+  function communityArt(k) {
+    var name = COMMUNITY_ART_BY_ID[k.id] || COMMUNITY_ART_BY_CAT[k.category] || 'community';
+    return 'assets/community/cover-' + name + '.svg';
+  }
+  function communityPostArt(p) {
+    return (p.image && String(p.image).trim()) || communityArt(p);
+  }
+
   function renderCommunity() {
     var now = new Date();
     $('#knowledge-date').textContent = '每日更新 · ' + (now.getMonth() + 1) + '月' + now.getDate() + '日';
     var cats = ['全部'];
     KNOWLEDGE.forEach(function (k) { if (cats.indexOf(k.category) < 0) cats.push(k.category); });
     var daily = dailyKnowledge();
+    var lead = daily[0];
     var dailyHTML = '<section class="daily-card">' +
-      '<div class="section-head"><h2>今日更新</h2><span class="muted">每天 00:00 换一批</span></div>' +
-      daily.map(function (k) {
-        return '<div class="daily-pick"><span class="kb-cat">' + esc(k.category) + '</span><b>' + esc(k.title) + '</b>' +
-          '<div class="kb-summary">' + esc(k.summary) + '</div></div>';
-      }).join('') + '</section>';
+      '<div class="section-head"><h2>今日更新</h2><span class="muted">每天 00:00 换一批 · 今日精选</span></div>' +
+      (lead ? '<details class="daily-lead"><summary>' +
+        '<span class="daily-lead-photo"><img src="' + communityArt(lead) + '" alt=""></span>' +
+        '<span class="daily-lead-copy"><span class="kb-cat">' + esc(lead.category) + '</span>' +
+          '<b>' + esc(lead.title) + '</b><span class="daily-lead-sum">' + esc(lead.summary) + '</span>' +
+          '<span class="daily-read">展开读全文 ↓</span></span></summary>' +
+        '<div class="daily-lead-body"><p class="kb-body">' + esc(lead.body) + '</p>' +
+          '<p class="kb-source">来源：' + esc(lead.source) + ' · 约 ' + (lead.mins || 2) + ' 分钟</p></div></details>' : '') +
+      '<div class="daily-pair">' + daily.slice(1).map(function (k) {
+        return '<details class="daily-pick"><summary>' +
+          '<span class="daily-pick-photo"><img src="' + communityArt(k) + '" alt=""></span>' +
+          '<span class="daily-pick-copy"><span class="kb-cat">' + esc(k.category) + '</span>' +
+            '<b>' + esc(k.title) + '</b><span class="kb-summary">' + esc(k.summary) + '</span></span></summary>' +
+          '<div class="daily-pick-body"><p class="kb-body">' + esc(k.body) + '</p>' +
+            '<p class="kb-source">来源：' + esc(k.source) + ' · 约 ' + (k.mins || 2) + ' 分钟</p></div></details>';
+      }).join('') + '</div></section>';
     var list = KNOWLEDGE.filter(function (k) { return ui.communityCat === '全部' || k.category === ui.communityCat; });
-    var listHTML = '<section class="stats-block"><div class="section-head"><h2>知识百科</h2><span class="muted">共 ' + KNOWLEDGE.length + ' 篇 · 点开看全文</span></div>' +
+    var shown = ui.communityShowAll ? list : list.slice(0, 8);
+    var listHTML = '<section class="stats-block"><div class="section-head"><h2>知识百科</h2><span class="muted">共 ' + KNOWLEDGE.length + ' 篇 · 双列图文</span></div>' +
       '<div class="kb-chips">' + cats.map(function (c) {
         return '<button class="kb-chip' + (ui.communityCat === c ? ' active' : '') + '" type="button" data-kb-cat="' + esc(c) + '">' + esc(c) + '</button>';
       }).join('') + '</div>' +
-      list.map(function (k) {
-        return '<details class="kb-item"><summary><span class="kb-cat">' + esc(k.category) + '</span>' + esc(k.title) + '</summary>' +
-          '<p class="kb-body">' + esc(k.body) + '</p><p class="kb-source">来源：' + esc(k.source) + ' · 约 ' + (k.mins || 2) + ' 分钟</p></details>';
-      }).join('') + '</section>';
+      '<div class="kb-grid">' + shown.map(function (k) {
+        return '<details class="kb-item"><summary>' +
+          '<span class="kb-cover"><img src="' + communityArt(k) + '" alt="">' +
+            '<span class="kb-cover-tag">' + esc(k.category) + '</span></span>' +
+          '<span class="kb-copy"><b>' + esc(k.title) + '</b><span class="kb-summary">' + esc(k.summary) + '</span>' +
+            '<span class="kb-time">' + (k.mins || 2) + ' 分钟 · 点开看全文</span></span></summary>' +
+          '<div class="kb-expanded"><p class="kb-body">' + esc(k.body) + '</p>' +
+            '<p class="kb-source">来源：' + esc(k.source) + ' · 约 ' + (k.mins || 2) + ' 分钟</p></div></details>';
+      }).join('') + '</div>' +
+      (list.length > 8 ? '<button class="community-more" id="community-more" type="button">' +
+        (ui.communityShowAll ? '收起，只看前 8 篇 ↑' : '展开全部 ' + list.length + ' 篇 ↓') + '</button>' : '') +
+      '</section>';
     var allPosts = COMMUNITY_SEED.concat(state.communityPosts || []);
     allPosts.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
-    var postsHTML = '<section class="stats-block"><div class="section-head"><h2>社区分享</h2><span class="muted">' + allPosts.length + ' 条</span></div>' +
+    var postsHTML = '<section class="stats-block"><div class="section-head"><h2>社区分享</h2><span class="muted">' + allPosts.length + ' 条 · 大图分享</span></div>' +
       allPosts.map(function (p) {
         var liked = state.communityLikes.indexOf(p.id) >= 0;
         var likes = (Number(p.likes) || 0) + (liked ? 1 : 0);
-        return '<div class="community-post"><div class="post-head"><span>' + esc(p.author || '匿名') + ' · ' + esc(p.category || '') + ' · ' + esc(dateCN(p.date)) + '</span>' + (p.mine ? '<button class="post-del" type="button" data-del-post="' + esc(p.id) + '">删除</button>' : '') + '</div>' +
+        return '<article class="community-post"><div class="post-cover"><img src="' + esc(communityPostArt(p)) + '" alt="">' +
+          '<span class="post-cover-tag">' + esc(p.category || '分享') + '</span></div>' +
+          '<div class="post-content"><div class="post-head"><span class="post-author"><span class="post-avatar">' + esc((p.author || '匿').slice(0, 1)) + '</span>' +
+            '<b>' + esc(p.author || '匿名') + '</b><span> · ' + esc(dateCN(p.date)) + '</span></span>' +
+            (p.mine ? '<button class="post-del" type="button" data-del-post="' + esc(p.id) + '">删除</button>' : '') + '</div>' +
           '<div class="post-title">' + esc(p.title) + '</div><p class="post-body">' + esc(p.body) + '</p>' +
           (p.source ? '<p class="kb-source">来源：' + esc(p.source) + '</p>' : '') +
-          '<div class="post-actions"><button class="post-like' + (liked ? ' liked' : '') + '" type="button" data-like-post="' + esc(p.id) + '">' + (liked ? '♥' : '♡') + ' ' + likes + '</button></div></div>';
+          '<div class="post-actions"><button class="post-like' + (liked ? ' liked' : '') + '" type="button" data-like-post="' + esc(p.id) + '">' + (liked ? '♥' : '♡') + ' ' + likes + '</button></div></div></article>';
       }).join('') + '</section>';
     var uploadHTML = '<section class="card community-upload">' +
-      '<div class="section-head"><h2>上传知识</h2><span class="muted">发布到社区 · 存在本机</span></div>' +
+      '<div class="section-head"><h2>上传知识</h2><span class="muted">发图文 · 存在本机</span></div>' +
+      '<p class="upload-lead">把你的饮食、运动、健康小妙招写成一张图文卡片，分享给社区。</p>' +
       '<input id="community-upload-title" type="text" maxlength="60" placeholder="标题：分享一个饮食 / 运动 / 健康小知识">' +
       '<div class="upload-row"><select id="community-upload-cat" aria-label="分类"><option>饮食</option><option>运动</option><option>健康</option><option>营养</option><option>减重</option></select>' +
       '<input id="community-upload-source" type="text" placeholder="来源（可选）"></div>' +
+      '<input id="community-upload-image" type="text" placeholder="封面图片链接（可选，留空自动配图）">' +
       '<textarea id="community-upload-body" rows="3" placeholder="写下你的小知识…"></textarea>' +
       '<button class="primary-btn" id="community-upload-submit" type="button">发布到社区</button>' +
       '<p class="hint">上传内容只保存在这台设备的浏览器里。</p></section>';
@@ -1052,7 +1097,8 @@
       showToast('已换肤：' + skinName(state.skin)); return;
     }
     if (el.dataset.statsPeriod != null) { ui.statsPeriod = el.dataset.statsPeriod === 'month' ? 'month' : 'week'; renderStats(); return; }
-    if (el.dataset.kbCat != null) { ui.communityCat = el.dataset.kbCat; renderCommunity(); return; }
+    if (el.dataset.kbCat != null) { ui.communityCat = el.dataset.kbCat; ui.communityShowAll = false; renderCommunity(); return; }
+    if (el.id === 'community-more') { ui.communityShowAll = !ui.communityShowAll; renderCommunity(); return; }
     if (el.dataset.likePost != null) {
       var likeId = el.dataset.likePost, li = state.communityLikes.indexOf(likeId);
       if (li >= 0) state.communityLikes.splice(li, 1); else state.communityLikes.push(likeId);
@@ -1084,7 +1130,8 @@
       state.communityPosts.unshift({
         id: 'cp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), author: '我',
         category: $('#community-upload-cat').value || '饮食', date: todayStr(), likes: 0,
-        title: ct, body: cb, source: ($('#community-upload-source').value || '').trim(), mine: true
+        title: ct, body: cb, source: ($('#community-upload-source').value || '').trim(),
+        image: ($('#community-upload-image').value || '').trim(), mine: true
       });
       saveState(); renderCommunity(); showToast('已发布到社区');
       return;

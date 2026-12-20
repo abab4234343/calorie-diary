@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="水杯、水滴和爱心组成的健康插画">
+<defs><linearGradient id="hbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#CDEFF1"/><stop offset="1" stop-color="#EDF3FF"/></linearGradient>
+<clipPath id="glass"><path d="M292 88h216l-30 310H322z"/></clipPath></defs>
+<rect width="800" height="450" fill="url(#hbg)"/>
+<circle cx="92" cy="76" r="110" fill="#fff" opacity=".3"/><circle cx="711" cy="395" r="160" fill="#fff" opacity=".26"/>
+<path d="M292 88h216l-30 310H322z" fill="#fff" opacity=".82"/>
+<g clip-path="url(#glass)"><path d="M280 205 Q365 172 430 198 T590 196 V420 H280z" fill="#54BBD3"/><path d="M280 194 Q365 161 430 187 T590 185" fill="none" stroke="#AEE8F4" stroke-width="12"/><circle cx="365" cy="278" r="12" fill="#fff" opacity=".48"/><circle cx="443" cy="335" r="7" fill="#fff" opacity=".55"/><circle cx="408" cy="248" r="5" fill="#fff" opacity=".6"/></g>
+<path d="M292 88h216l-30 310H322z" fill="none" stroke="#2B8FA6" stroke-width="8" stroke-linejoin="round"/>
+<circle cx="178" cy="288" r="56" fill="#FFD05A"/><path d="M178 232v112M122 288h112M139 250l78 76m0-76l-78 76" stroke="#FFF4C9" stroke-width="5"/>
+<path d="M565 90c-29 38-54 63-54 98a54 54 0 0 0 108 0c0-35-25-60-54-98z" fill="#3D8EC9"/><path d="M545 177c4-20 18-30 32-42" fill="none" stroke="#BEE8FA" stroke-width="9" stroke-linecap="round"/>
+<path d="M630 325c0-18 29-33 43-11 14-22 43-7 43 11 0 29-43 55-43 55s-43-26-43-55z" fill="#F27D86"/>
+<path d="M95 182h40M115 162v40" stroke="#3D8EC9" stroke-width="8" stroke-linecap="round" opacity=".65"/>
+</svg>

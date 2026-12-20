@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="水滴和水花插画">
+<defs><linearGradient id="wabg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#C7F0FA"/><stop offset="1" stop-color="#EFFCFF"/></linearGradient></defs>
+<rect width="800" height="450" fill="url(#wabg)"/>
+<circle cx="403" cy="245" r="166" fill="#fff" opacity=".6"/>
+<path d="M403 75c-66 90-118 135-118 214 0 74 53 117 118 117s118-43 118-117c0-79-52-124-118-214z" fill="#3AA4C8"/>
+<path d="M352 279c14-39 38-57 64-83" fill="none" stroke="#C5F3FF" stroke-width="15" stroke-linecap="round"/>
+<g fill="#62C7E4"><ellipse cx="160" cy="323" rx="42" ry="53"/><ellipse cx="648" cy="208" rx="31" ry="41"/></g>
+<g fill="#fff" opacity=".7"><circle cx="179" cy="215" r="12"/><circle cx="628" cy="111" r="9"/><circle cx="690" cy="270" r="8"/></g>
+<text x="78" y="78" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="30" font-weight="800" fill="#126B88">今天喝够水了吗？</text>
+</svg>

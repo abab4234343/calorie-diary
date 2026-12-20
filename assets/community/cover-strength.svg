@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="哑铃和力量训练插画">
+<defs><linearGradient id="sbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E5E4FF"/><stop offset="1" stop-color="#DDF4F0"/></linearGradient></defs>
+<rect width="800" height="450" fill="url(#sbg)"/>
+<g fill="#6C62D9"><rect x="265" y="168" width="76" height="114" rx="24"/><rect x="459" y="168" width="76" height="114" rx="24"/><rect x="322" y="193" width="156" height="64" rx="14"/></g>
+<g fill="#fff"><rect x="283" y="195" width="14" height="60" rx="7"/><rect x="503" y="195" width="14" height="60" rx="7"/></g>
+<g stroke="#6C62D9" stroke-width="10" stroke-linecap="round" opacity=".5"><path d="M400 80v48M400 322v48M180 225h48M572 225h48"/></g>
+<text x="400" y="410" text-anchor="middle" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="29" font-weight="800" fill="#3E3B8F">每周 2 次 · 每次 20 分钟</text>
+<circle cx="115" cy="102" r="52" fill="#fff" opacity=".65"/><circle cx="689" cy="365" r="70" fill="#fff" opacity=".5"/>
+</svg>

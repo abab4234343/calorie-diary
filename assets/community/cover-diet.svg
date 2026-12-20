@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="一盘搭配均衡的餐盘插画">
+<defs>
+  <linearGradient id="dbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#DCEFCB"/><stop offset="1" stop-color="#FFF4CC"/></linearGradient>
+  <clipPath id="dplate"><circle cx="400" cy="228" r="156"/></clipPath>
+</defs>
+<rect width="800" height="450" fill="url(#dbg)"/>
+<circle cx="646" cy="50" r="150" fill="#fff" opacity=".28"/>
+<circle cx="76" cy="404" r="155" fill="#fff" opacity=".24"/>
+<text x="44" y="70" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="34" font-weight="800" fill="#285B47">每天，好好吃饭</text>
+<text x="46" y="108" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="20" fill="#557A66">HALF VEGGIES · QUARTER PROTEIN · QUARTER GRAIN</text>
+<ellipse cx="400" cy="242" rx="191" ry="172" fill="#1F4A3D" opacity=".14"/>
+<circle cx="400" cy="228" r="168" fill="#FFFEF5" stroke="#F2E5C4" stroke-width="8"/>
+<g clip-path="url(#dplate)">
+  <rect x="244" y="72" width="156" height="156" fill="#CDE9A9"/>
+  <rect x="400" y="72" width="156" height="156" fill="#F7BE88"/>
+  <rect x="244" y="228" width="156" height="156" fill="#F3D978"/>
+  <rect x="400" y="228" width="156" height="156" fill="#D5B6E9"/>
+  <g fill="#3A895F"><circle cx="312" cy="148" r="34"/><circle cx="270" cy="183" r="29"/><circle cx="350" cy="192" r="27"/><circle cx="293" cy="112" r="25"/></g>
+  <path d="M296 147 Q308 163 318 145" fill="none" stroke="#D7F2B2" stroke-width="8" stroke-linecap="round"/>
+  <g fill="#E57854"><rect x="449" y="119" width="96" height="54" rx="24" transform="rotate(-16 497 146)"/><path d="M461 140 l80 -22" stroke="#FFE1C4" stroke-width="8"/></g>
+  <g fill="#BC8E36"><circle cx="288" cy="278" r="13"/><circle cx="322" cy="303" r="12"/><circle cx="265" cy="323" r="11"/><circle cx="333" cy="345" r="13"/><circle cx="292" cy="354" r="10"/></g>
+  <g fill="#6B3D91"><circle cx="460" cy="285" r="29"/><circle cx="512" cy="323" r="34"/><circle cx="444" cy="350" r="25"/></g>
+</g>
+<circle cx="400" cy="228" r="156" fill="none" stroke="#EAD9B6" stroke-width="5"/>
+<g stroke="#2B624A" stroke-width="14" stroke-linecap="round"><path d="M135 118v226"/><path d="M118 118v66m34 -66v66m-34 0c0 25 34 25 34 0"/></g>
+<g stroke="#2B624A" stroke-width="14" stroke-linecap="round"><path d="M665 118v226"/><path d="M665 118c32 33 30 99 -2 142"/></g>
+</svg>

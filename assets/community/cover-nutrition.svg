@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="橙子切片、绿叶和维生素C插画">
+<defs><linearGradient id="nbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F2E6FF"/><stop offset="1" stop-color="#FFE4CF"/></linearGradient></defs>
+<rect width="800" height="450" fill="url(#nbg)"/>
+<circle cx="402" cy="232" r="172" fill="#FF9E3D"/><circle cx="402" cy="232" r="145" fill="#FFC766"/>
+<g stroke="#FFEED1" stroke-width="7" stroke-linecap="round"><path d="M402 232V87M402 232l125-73M402 232l125 73M402 232v145M402 232l-125 73M402 232l-125-73"/></g>
+<circle cx="402" cy="232" r="20" fill="#FFF4C7"/>
+<path d="M438 79 Q508 27 569 58 Q522 116 438 79Z" fill="#3A9A60"/><path d="M437 79 Q505 69 559 70" fill="none" stroke="#8CDB95" stroke-width="5"/>
+<circle cx="112" cy="330" r="74" fill="#fff" opacity=".8"/><text x="112" y="348" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="800" fill="#E47B24">VC</text>
+<g fill="#fff" opacity=".65"><circle cx="655" cy="323" r="15"/><circle cx="690" cy="273" r="8"/><circle cx="93" cy="80" r="11"/><circle cx="154" cy="129" r="6"/></g>
+<text x="44" y="66" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="30" font-weight="800" fill="#75429A">每天一点新鲜</text>
+</svg>

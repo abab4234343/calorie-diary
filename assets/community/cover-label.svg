@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="营养成分表和放大镜插画">
+<defs><linearGradient id="lbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E9F2FF"/><stop offset="1" stop-color="#F8F6E9"/></linearGradient></defs>
+<rect width="800" height="450" fill="url(#lbg)"/>
+<rect x="165" y="40" width="470" height="370" rx="22" fill="#fff" stroke="#243A45" stroke-width="6"/>
+<text x="400" y="100" text-anchor="middle" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="33" font-weight="800" fill="#172B34">营养成分表</text>
+<path d="M195 122h410" stroke="#172B34" stroke-width="8"/>
+<g font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="23" fill="#263B44"><text x="200" y="164">项目</text><text x="385" y="164">每 100g</text><text x="543" y="164">NRV%</text></g>
+<g stroke="#B7C4CA" stroke-width="3"><path d="M195 184h410M195 230h410M195 276h410M195 322h410"/></g>
+<g font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="22" fill="#263B44"><text x="200" y="216">能量</text><text x="390" y="216">628 kJ</text><text x="560" y="216">7%</text><text x="200" y="262">蛋白质</text><text x="390" y="262">8.0 g</text><text x="560" y="262">13%</text><text x="200" y="308">脂肪</text><text x="390" y="308">3.2 g</text><text x="560" y="308">5%</text><text x="200" y="354">钠</text><text x="390" y="354">120 mg</text><text x="560" y="354">6%</text></g>
+<circle cx="582" cy="243" r="82" fill="none" stroke="#2C7C9D" stroke-width="17"/><path d="M641 301l70 67" stroke="#2C7C9D" stroke-width="22" stroke-linecap="round"/>
+<path d="M564 243h36M582 225v36" stroke="#2C7C9D" stroke-width="9" opacity=".65"/>
+</svg>

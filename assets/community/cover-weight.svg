@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="体重秤和下降箭头插画">
+<defs><linearGradient id="wbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFE3CE"/><stop offset="1" stop-color="#FFF8D8"/></linearGradient></defs>
+<rect width="800" height="450" fill="url(#wbg)"/>
+<circle cx="108" cy="100" r="145" fill="#fff" opacity=".3"/>
+<rect x="245" y="62" width="310" height="326" rx="62" fill="#fff" stroke="#F4C7A5" stroke-width="8"/>
+<rect x="315" y="107" width="170" height="86" rx="22" fill="#244B3E"/>
+<text x="400" y="162" text-anchor="middle" font-family="Arial,sans-serif" font-size="39" font-weight="800" fill="#D8F6B4">-0.5 kg</text>
+<circle cx="400" cy="257" r="52" fill="#F3F7EE" stroke="#B6D4B7" stroke-width="5"/>
+<path d="M400 257 L427 219" stroke="#1C7057" stroke-width="8" stroke-linecap="round"/>
+<circle cx="400" cy="257" r="7" fill="#1C7057"/>
+<path d="M300 346h200" stroke="#E4EBDD" stroke-width="8" stroke-linecap="round"/>
+<circle cx="613" cy="130" r="79" fill="#2C9B6F"/><path d="M613 80v100M573 140l40 40 40-40" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="70" y="394" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" fill="#925724">慢慢来，更稳</text>
+</svg>

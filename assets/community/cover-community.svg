@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="聊天气泡、爱心和社区插画">
+<defs><linearGradient id="cobg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFE1CF"/><stop offset="1" stop-color="#E4F4E9"/></linearGradient></defs>
+<rect width="800" height="450" fill="url(#cobg)"/>
+<rect x="102" y="92" width="305" height="190" rx="60" fill="#fff"/><path d="M185 277l-20 60 77-51z" fill="#fff"/>
+<g fill="#4C9C7D"><circle cx="195" cy="185" r="17"/><circle cx="255" cy="185" r="17"/><circle cx="315" cy="185" r="17"/></g>
+<rect x="377" y="217" width="309" height="170" rx="55" fill="#2C8B78"/><path d="M610 382l68 41-20-71z" fill="#2C8B78"/>
+<path d="M510 276c0-18 29-33 43-11 14-22 44-7 44 11 0 28-44 54-44 54s-43-26-43-54z" fill="#FFD65F"/>
+<text x="400" y="72" text-anchor="middle" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="32" font-weight="800" fill="#26624F">一起变健康</text>
+<g fill="#fff" opacity=".65"><circle cx="94" cy="345" r="34"/><circle cx="706" cy="91" r="25"/></g>
+</svg>

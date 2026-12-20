@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="奶茶杯和小料插画">
+<defs><linearGradient id="bbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF0D4"/><stop offset="1" stop-color="#FFDDE4"/></linearGradient></defs>
+<rect width="800" height="450" fill="url(#bbg)"/>
+<path d="M340 95h170l-30 310H370z" fill="#FFF9EB" stroke="#A36145" stroke-width="7"/>
+<path d="M354 212h141l-25 180H380z" fill="#C88D64"/>
+<path d="M407 366h96" stroke="#E7F1E7" stroke-width="0"/>
+<g fill="#4A2D25"><circle cx="398" cy="330" r="15"/><circle cx="438" cy="351" r="14"/><circle cx="472" cy="321" r="15"/><circle cx="431" cy="374" r="11"/><circle cx="465" cy="374" r="12"/><circle cx="390" cy="367" r="10"/></g>
+<path d="M437 97L512 18" stroke="#E9586B" stroke-width="16" stroke-linecap="round"/>
+<ellipse cx="425" cy="95" rx="98" ry="20" fill="#FFF9EB" stroke="#A36145" stroke-width="7"/>
+<path d="M300 68c33-29 70-30 108-4" fill="none" stroke="#73B77D" stroke-width="8" stroke-linecap="round"/>
+<circle cx="176" cy="185" r="54" fill="#FFD15B"/><text x="176" y="196" text-anchor="middle" font-family="Arial,sans-serif" font-size="40" font-weight="800" fill="#8D4A18">50%</text>
+<text x="88" y="277" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="26" font-weight="700" fill="#915941">少糖 · 去小料</text>
+<g fill="#fff" opacity=".55"><circle cx="630" cy="106" r="16"/><circle cx="684" cy="145" r="8"/><circle cx="621" cy="328" r="21"/></g>
+</svg>
