@@ -209,6 +209,7 @@ button { cursor: pointer; }
 .sheet-close { border: 0; background: #eef2ef; border-radius: 50%; width: 30px; height: 30px; flex: 0 0 auto; }
 #detail-title { margin: 0; font-size: 21px; }
 .detail-sub { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+.detail-cover { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: 14px; background: var(--accent-soft); margin: 10px 0 0; }
 .detail-hero { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 4px; }
 .detail-hero b { font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
 .detail-hero span { color: var(--muted); }

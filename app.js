@@ -16,7 +16,16 @@
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
   // ---------- state ----------
-  var state = { goal: 1500, weight: 60, entries: [], workouts: [], macroGoals: null, weightLog: [], skin: 'mint', communityPosts: [], communityLikes: [] };
+  var SKINS = [
+    { id: 'mint', name: '薄荷晨光', desc: '清爽绿 · 默认', colors: ['#0f766e', '#d9f0ea', '#f4f6f4'] },
+    { id: 'sakura', name: '樱花奶昔', desc: '温柔粉', colors: ['#c35a7d', '#fae1e9', '#fdf4f7'] },
+    { id: 'ocean', name: '海盐汽水', desc: '清爽蓝', colors: ['#1f6f9d', '#d9edf8', '#f1f7fb'] },
+    { id: 'sunset', name: '橘子汽水', desc: '元气橙', colors: ['#c06b1b', '#ffecd2', '#fbf4ea'] }
+  ];
+  function normalizeSkin(v) {
+    return SKINS.some(function (s) { return s.id === v; }) ? v : 'mint';
+  }
+  var state = { goal: 1500, weight: 60, entries: [], workouts: [], macroGoals: null, weightLog: [], skin: 'mint', communityPosts: [], communityLikes: [], customFoods: [] };
   try {
     var raw = localStorage.getItem(STORE_KEY);
     if (raw) {
@@ -31,24 +40,17 @@
         state.skin = normalizeSkin(saved.skin);
         state.communityPosts = Array.isArray(saved.communityPosts) ? saved.communityPosts : [];
         state.communityLikes = Array.isArray(saved.communityLikes) ? saved.communityLikes : [];
+        state.customFoods = Array.isArray(saved.customFoods) ? saved.customFoods : [];
       }
     }
   } catch (e) { /* localStorage unavailable — still usable in memory */ }
+  (state.customFoods || []).forEach(function (f) { if (f && f.id && f.name) FOOD_BY_ID.set(f.id, f); });
 
   var ui = {
     tab: 'home', query: '', category: '全部', detail: null, pendingMeal: '早餐',
     exQuery: '', exCategory: '全部', exIntensity: '全部', exDetail: null,
     statsPeriod: 'week', communityCat: '全部', communityShowAll: false
   };
-  var SKINS = [
-    { id: 'mint', name: '薄荷晨光', desc: '清爽绿 · 默认', colors: ['#0f766e', '#d9f0ea', '#f4f6f4'] },
-    { id: 'sakura', name: '樱花奶昔', desc: '温柔粉', colors: ['#c35a7d', '#fae1e9', '#fdf4f7'] },
-    { id: 'ocean', name: '海盐汽水', desc: '清爽蓝', colors: ['#1f6f9d', '#d9edf8', '#f1f7fb'] },
-    { id: 'sunset', name: '橘子汽水', desc: '元气橙', colors: ['#c06b1b', '#ffecd2', '#fbf4ea'] }
-  ];
-  function normalizeSkin(v) {
-    return SKINS.some(function (s) { return s.id === v; }) ? v : 'mint';
-  }
   var scanStream = null, scanTimer = null;
   var MASCOT_TIPS = [
     '鼠鼠盯着你的碗呢——吃什么都得记上。',
@@ -631,7 +633,8 @@
       });
       if (rows.length) body += '<tbody><tr class="nutri-group"><th colspan="3">' + g[0] + '</th></tr>' + rows.join('') + '</tbody>';
     });
-    return '<details class="nutri-details"><summary><b>查看完整营养表</b> <span class="muted">' + count + ' 项 · USDA 每 100g</span></summary>' +
+    var srcLabel = f.data_source === 'Open Food Facts' ? 'Open Food Facts' : 'USDA';
+    return '<details class="nutri-details"><summary><b>查看完整营养表</b> <span class="muted">' + count + ' 项 · ' + srcLabel + ' 每 100g</span></summary>' +
       '<table class="nutri-table nutri-full"><thead><tr><th>营养素</th><th>每 100g</th><th>NRV%</th></tr></thead>' + body + '</table>' +
       '<p class="detail-note">NRV% = 营养素参考值百分比（按 2000 kcal 膳食计）；「—」= 该食物没有这项数据。</p></details>';
   }
@@ -647,6 +650,7 @@
       '<p class="detail-sub">' + esc(sub) + '</p></div>' +
       '<button class="sheet-close" type="button" aria-label="关闭">✕</button></div>';
 
+    if (f.image_url) h += '<img class="detail-cover" src="' + esc(f.image_url) + '" alt="" loading="lazy" onerror="this.remove()">';
     h += '<div class="detail-hero"><b>' + fmt(f.kcal) + '</b><span>kcal / ' + esc(f.kcal_per) + '</span></div>';
     if (f.kcal_per_serving != null && f.kcal_per !== '份') h += '<p class="detail-note">' + esc(f.spec || '整份') + ' 整份 = ' + fmt(f.kcal_per_serving) + ' kcal</p>';
     if (f.note) h += '<p class="detail-note">备注：' + esc(f.note) + '</p>';
@@ -666,21 +670,27 @@
     }
     if (f.alcohol) h += '<p class="detail-note">酒精度：' + esc(f.alcohol) + '</p>';
 
-    // USDA 详细营养（每 100g）
-    h += '<h3 class="nutri-title">USDA 详细营养 <span class="muted">每 100g</span></h3>';
-    if (f.usda) {
-      var rows = [
-        ['钙', f.calcium_mg, 'mg'], ['铁', f.iron_mg, 'mg'], ['维生素 C', f.vitc_mg, 'mg'],
-        ['膳食纤维', f.fiber_g, 'g'], ['钠', f.sodium_mg, 'mg']
-      ];
-      h += '<div class="nutri-block"><p class="usda-desc">' + esc(f.usda.description || '') +
-        ' · ' + esc(f.usda.dataType || '') + ' · fdcId ' + esc(f.usda.fdcId) + '</p>' +
-        '<table class="nutri-table"><tbody>' + rows.map(function (r) {
-          return '<tr><td>' + r[0] + '</td><td>' + (num(r[1]) != null ? fmt(r[1]) + ' ' + r[2] : '—') + '</td></tr>';
-        }).join('') + '</tbody></table>' +
-        '<p class="detail-note warn">以上是 USDA 每 100g 标准值，不是这一份的量。</p>' + fullNutritionHTML(f) + '</div>';
+    // 详细营养（每 100g）
+    if (f.off_detail) {
+      h += '<h3 class="nutri-title">Open Food Facts 详细营养 <span class="muted">每 100g</span></h3>' +
+        '<div class="nutri-block"><p class="usda-desc">来源：<a href="' + esc(f.source_url) + '" target="_blank" rel="noopener">Open Food Facts</a>' +
+        ' · 条码 ' + esc(f.barcode) + ' · 志愿者共建数据，可能不全</p>' + fullNutritionHTML(f) + '</div>';
     } else {
-      h += '<p class="muted">这条还没有 USDA 详细营养。</p>';
+      h += '<h3 class="nutri-title">USDA 详细营养 <span class="muted">每 100g</span></h3>';
+      if (f.usda) {
+        var rows = [
+          ['钙', f.calcium_mg, 'mg'], ['铁', f.iron_mg, 'mg'], ['维生素 C', f.vitc_mg, 'mg'],
+          ['膳食纤维', f.fiber_g, 'g'], ['钠', f.sodium_mg, 'mg']
+        ];
+        h += '<div class="nutri-block"><p class="usda-desc">' + esc(f.usda.description || '') +
+          ' · ' + esc(f.usda.dataType || '') + ' · fdcId ' + esc(f.usda.fdcId) + '</p>' +
+          '<table class="nutri-table"><tbody>' + rows.map(function (r) {
+            return '<tr><td>' + r[0] + '</td><td>' + (num(r[1]) != null ? fmt(r[1]) + ' ' + r[2] : '—') + '</td></tr>';
+          }).join('') + '</tbody></table>' +
+          '<p class="detail-note warn">以上是 USDA 每 100g 标准值，不是这一份的量。</p>' + fullNutritionHTML(f) + '</div>';
+      } else {
+        h += '<p class="muted">这条还没有 USDA 详细营养。</p>';
+      }
     }
 
     // 份量 & 餐次
@@ -982,9 +992,18 @@
   }
 
   // ---------- 扫码录入 ----------
+  var OFF_API = 'https://world.openfoodfacts.org/api/v2/product/';
+  var scanLookupToken = 0;
+  var scanLastCode = '';
+
   function setScanStatus(msg) {
     var el = $('#scan-status');
     if (el) el.textContent = msg;
+  }
+
+  function normalizeBarcode(raw) {
+    var code = String(raw == null ? '' : raw).replace(/\s+/g, '');
+    return /^\d{8,14}$/.test(code) ? code : '';
   }
 
   function stopScanCamera() {
@@ -993,6 +1012,7 @@
       try { scanStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
       scanStream = null;
     }
+    scanLastCode = '';
     var v = $('#scan-video');
     if (v) { try { v.pause(); } catch (e) {} v.classList.add('hidden'); v.srcObject = null; }
     var b = $('#scan-camera-btn');
@@ -1007,6 +1027,7 @@
     }
     navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (stream) {
       scanStream = stream;
+      scanLastCode = '';
       var v = $('#scan-video');
       v.srcObject = stream; v.classList.remove('hidden'); v.play();
       $('#scan-camera-btn').textContent = '关闭摄像头';
@@ -1016,7 +1037,11 @@
           var bd = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code'] });
           scanTimer = setInterval(function () {
             if (!scanStream) return;
-            bd.detect(v).then(function (codes) { if (codes && codes.length) scanLookupCode(codes[0].rawValue); }).catch(function () {});
+            bd.detect(v).then(function (codes) {
+              if (!codes || !codes.length) return;
+              var c = normalizeBarcode(codes[0].rawValue);
+              if (c && c !== scanLastCode) { scanLastCode = c; scanLookupCode(c); }
+            }).catch(function () {});
           }, 500);
         } catch (e) { setScanStatus('自动识别不可用（此浏览器不支持），请用安卓 Chrome 或手动输入条码。'); }
       } else setScanStatus('这个浏览器不支持自动识别。请用安卓 Chrome 打开，或在下面手动输入条码。');
@@ -1025,16 +1050,157 @@
     });
   }
 
+  function offPickNumber(obj, keys) {
+    for (var i = 0; i < keys.length; i++) {
+      var raw = obj[keys[i]];
+      if (raw === undefined || raw === null || raw === '') continue;
+      var v = Number(raw);
+      if (isFinite(v)) return v;
+    }
+    return null;
+  }
+
+  function round1(v) { return Math.round(Number(v) * 10) / 10; }
+
+  function buildOffFood(p, code) {
+    var n = p.nutriments || {};
+    var kcal100 = offPickNumber(n, ['energy-kcal_100g', 'energy-kcal', 'energy-kcal_value']);
+    if (kcal100 == null) {
+      var kj100 = offPickNumber(n, ['energy-kj_100g', 'energy-kj', 'energy-kj_value', 'energy_100g']);
+      if (kj100 != null) kcal100 = kj100 / 4.184;
+    }
+    var protein = offPickNumber(n, ['proteins_100g', 'proteins']);
+    var fat = offPickNumber(n, ['fat_100g', 'fat']);
+    var carbs = offPickNumber(n, ['carbohydrates_100g', 'carbohydrates']);
+    var fiber = offPickNumber(n, ['fiber_100g', 'fiber']);
+    var sugars = offPickNumber(n, ['sugars_100g', 'sugars']);
+    var saturated = offPickNumber(n, ['saturated-fat_100g', 'saturated-fat']);
+    var trans = offPickNumber(n, ['trans-fat_100g', 'trans-fat']);
+    var mono = offPickNumber(n, ['monounsaturated-fat_100g', 'monounsaturated-fat']);
+    var poly = offPickNumber(n, ['polyunsaturated-fat_100g', 'polyunsaturated-fat']);
+    var cholesterol = offPickNumber(n, ['cholesterol_100g', 'cholesterol']);
+    var sodium = offPickNumber(n, ['sodium_100g', 'sodium']);
+    var salt = offPickNumber(n, ['salt_100g', 'salt']);
+    var servingQty = offPickNumber(p, ['serving_quantity']);
+    var kcalServing = offPickNumber(n, ['energy-kcal_serving', 'energy-kcal_serving_value']);
+    if (kcalServing == null && kcal100 != null && servingQty != null && servingQty > 0) kcalServing = kcal100 * servingQty / 100;
+
+    var name = String(p.product_name_zh || p.product_name || p.product_name_en || p.generic_name_zh || p.generic_name || ('商品 ' + code)).trim();
+    var brand = String(p.brands || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).join(' · ');
+    var spec = String(p.quantity || p.serving_size || '').trim();
+    var isLiquid = String(p.nutrition_data_per || '').toLowerCase().indexOf('ml') >= 0;
+
+    var d = {};
+    function putD(k, v, mult) {
+      if (v != null && isFinite(v)) d[k] = Math.round(v * (mult || 1) * 100) / 100;
+    }
+    putD('energy_kcal', kcal100);
+    putD('protein_g', protein);
+    putD('fat_g', fat);
+    putD('saturated_fat_g', saturated);
+    putD('trans_fat_g', trans);
+    putD('monounsaturated_fat_g', mono);
+    putD('polyunsaturated_fat_g', poly);
+    putD('cholesterol_mg', cholesterol, 1000);
+    putD('carbohydrate_g', carbs);
+    putD('sugars_g', sugars);
+    putD('fiber_g', fiber);
+    if (sodium != null) putD('sodium_mg', sodium, 1000);
+    else if (salt != null) putD('sodium_mg', salt, 400);
+    putD('calcium_mg', offPickNumber(n, ['calcium_100g', 'calcium']), 1000);
+    putD('iron_mg', offPickNumber(n, ['iron_100g', 'iron']), 1000);
+    putD('magnesium_mg', offPickNumber(n, ['magnesium_100g', 'magnesium']), 1000);
+    putD('potassium_mg', offPickNumber(n, ['potassium_100g', 'potassium']), 1000);
+    putD('zinc_mg', offPickNumber(n, ['zinc_100g', 'zinc']), 1000);
+    putD('vitamin_c_mg', offPickNumber(n, ['vitamin-c_100g', 'vitamin-c']), 1000);
+
+    var f = {
+      id: 'off-' + code,
+      name: name,
+      brand: brand,
+      category: '扫码商品',
+      group: 'Open Food Facts',
+      spec: spec,
+      barcode: code,
+      kcal: kcal100 == null ? null : round1(kcal100),
+      kcal_per: isLiquid ? '100ml' : '100g',
+      protein_g: protein == null ? null : round1(protein),
+      fat_g: fat == null ? null : round1(fat),
+      carbs_g: carbs == null ? null : round1(carbs),
+      fiber_g: fiber == null ? null : round1(fiber),
+      sodium_mg: sodium != null ? round1(sodium * 1000) : (salt != null ? round1(salt * 400) : null),
+      data_source: 'Open Food Facts',
+      off_detail: true,
+      source_url: 'https://world.openfoodfacts.org/product/' + code,
+      image_url: p.image_front_small_url || p.image_front_url || '',
+      usda_detail: d
+    };
+    if (kcalServing != null) f.kcal_per_serving = Math.round(kcalServing);
+    return f;
+  }
+
+  function rememberOffFood(f) {
+    FOOD_BY_ID.set(f.id, f);
+    state.customFoods = (state.customFoods || []).filter(function (x) { return x.id !== f.id; });
+    state.customFoods.push(f);
+    saveState();
+  }
+
   function scanLookupCode(raw) {
-    var code = String(raw || '').replace(/\s+/g, '');
+    var code = normalizeBarcode(raw);
+    if (!code) { setScanStatus('请输入 8–14 位数字条码（如 6928804011142）。'); showToast('请输入 8–14 位数字条码'); return; }
+
     var hit = null;
-    BARCODE_ALIASES.forEach(function (a) { if (code === a.code || code.indexOf(a.code) >= 0) hit = a; });
-    if (!hit) { setScanStatus('没找到这个条码：本站只内置了 10 个演示条码，没有接商品条码库。请直接搜索食物名称。'); showToast('演示条码里没有这个码'); return; }
-    var f = FOOD_BY_ID.get(hit.foodId);
-    if (!f) { setScanStatus('条码对应的食物不在了。'); return; }
-    stopScanCamera();
-    setScanStatus('已识别：' + f.name + ' · ' + fmt(f.kcal) + ' kcal / ' + f.kcal_per);
-    openDetail(f.id);
+    BARCODE_ALIASES.forEach(function (a) { if (a.code === code) hit = a; });
+    if (hit) {
+      var f0 = FOOD_BY_ID.get(hit.foodId);
+      if (!f0) { setScanStatus('条码对应的食物不在了。'); return; }
+      stopScanCamera();
+      setScanStatus('已识别：' + f0.name + ' · ' + fmt(f0.kcal) + ' kcal / ' + f0.kcal_per + '（演示条码）');
+      openDetail(f0.id);
+      return;
+    }
+
+    var cached = FOOD_BY_ID.get('off-' + code);
+    if (cached && cached.off_detail) {
+      stopScanCamera();
+      setScanStatus('已识别：' + cached.name + ' · ' + fmt(cached.kcal) + ' kcal / ' + cached.kcal_per + ' · 来源 Open Food Facts');
+      openDetail(cached.id);
+      return;
+    }
+
+    var token = ++scanLookupToken;
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+    setScanStatus('正在查 Open Food Facts 商品库…');
+    var fields = 'code,product_name,product_name_zh,product_name_en,generic_name,generic_name_zh,brands,quantity,serving_quantity,serving_size,nutrition_data_per,nutriments,image_front_small_url,image_front_url,categories';
+    var url = OFF_API + encodeURIComponent(code) + '.json?fields=' + encodeURIComponent(fields);
+    fetch(url, ctrl ? { signal: ctrl.signal } : {})
+      .then(function (resp) {
+        if (resp.status === 404) return null;
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        return resp.json();
+      })
+      .then(function (data) {
+        clearTimeout(timer);
+        if (token !== scanLookupToken) return;
+        if (!data || data.status !== 1 || !data.product) {
+          setScanStatus('没找到这个条码：Open Food Facts 也没收录。可以换个条码，或直接搜索食物名手动记。');
+          showToast('Open Food Facts 没有收录这个条码');
+          return;
+        }
+        var f = buildOffFood(data.product, code);
+        rememberOffFood(f);
+        stopScanCamera();
+        setScanStatus('已识别：' + f.name + ' · ' + fmt(f.kcal) + ' kcal / ' + f.kcal_per + ' · 来源 Open Food Facts');
+        showToast('已从 Open Food Facts 找到：' + f.name);
+        openDetail(f.id);
+      })
+      .catch(function () {
+        clearTimeout(timer);
+        if (token !== scanLookupToken) return;
+        setScanStatus('查询 Open Food Facts 失败（网络或跨域）。请稍后重试，或直接搜索食物名。');
+      });
   }
 
   function renderScan() {
@@ -1043,7 +1209,7 @@
       if (!f) return '';
       return '<button class="scan-sample" type="button" data-scan-code="' + a.code + '"><b>' + esc(f.name) + '</b><small>' + a.code + '</small></button>';
     }).join('');
-    if (!$('#scan-status').textContent || $('#scan-status').textContent === '也可以输入条码试试') setScanStatus('也可以输入条码试试');
+    if (!$('#scan-status').textContent) setScanStatus('扫码或输入条码，自动查 Open Food Facts 商品库');
   }
 
   // ---------- events ----------
@@ -1180,7 +1346,7 @@
       return;
     }
     if (el.id === 'export-btn') {
-      var payload = JSON.stringify({ app: 'foodlog', version: 4, exportedAt: new Date().toISOString(), goal: state.goal, weight: state.weight, macroGoals: state.macroGoals, weightLog: state.weightLog, skin: state.skin, communityPosts: state.communityPosts, communityLikes: state.communityLikes, entries: state.entries, workouts: state.workouts }, null, 2);
+      var payload = JSON.stringify({ app: 'foodlog', version: 5, exportedAt: new Date().toISOString(), goal: state.goal, weight: state.weight, macroGoals: state.macroGoals, weightLog: state.weightLog, skin: state.skin, communityPosts: state.communityPosts, communityLikes: state.communityLikes, customFoods: state.customFoods, entries: state.entries, workouts: state.workouts }, null, 2);
       var blob = new Blob([payload], { type: 'application/json' });
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'foodlog-backup.json';
       document.body.appendChild(a); a.click(); a.remove();
@@ -1238,6 +1404,10 @@
             if (j.skin) state.skin = normalizeSkin(j.skin);
             if (Array.isArray(j.communityPosts)) state.communityPosts = j.communityPosts;
             if (Array.isArray(j.communityLikes)) state.communityLikes = j.communityLikes;
+            if (Array.isArray(j.customFoods)) {
+              state.customFoods = j.customFoods;
+              state.customFoods.forEach(function (f) { if (f && f.id && f.name) FOOD_BY_ID.set(f.id, f); });
+            }
             applySkin(); saveState(); renderHome(); renderMe(); showToast('已导入 ' + state.entries.length + ' 条食物' + (state.workouts.length ? ' + ' + state.workouts.length + ' 条运动' : ''));
           } else showToast('文件格式不对');
         } catch (err) { showToast('文件读不出来'); }

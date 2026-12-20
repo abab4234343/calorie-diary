@@ -133,7 +133,7 @@
   <main class="view hidden" id="view-community">
     <div class="page-head">
       <div>
-        <p class="eyebrow">社区 · 知识百科</p>
+        <p class="eyebrow">社区 · 图文知识</p>
         <h2>每日健康知识</h2>
       </div>
       <span class="daily-badge" id="knowledge-date">每日更新</span>
@@ -168,17 +168,18 @@
       <video id="scan-video" class="scan-video hidden" playsinline muted></video>
       <div class="scan-actions">
         <button class="primary-btn" id="scan-camera-btn" type="button">打开摄像头扫描</button>
-        <span class="hint" id="scan-status">也可以输入条码试试</span>
+        <span class="hint" id="scan-status">扫码或输入条码，自动查 Open Food Facts 商品库</span>
       </div>
       <div class="scan-input-row">
-        <input id="scan-code-input" type="text" inputmode="numeric" autocomplete="off" placeholder="输入条码（演示：6900000000014）" aria-label="输入条码">
+        <input id="scan-code-input" type="text" inputmode="numeric" autocomplete="off" placeholder="输入条码（如 6928804011142）" aria-label="输入条码">
         <button class="secondary-btn" id="scan-lookup-btn" type="button">查条码</button>
       </div>
     </section>
     <section class="card">
       <div class="section-head"><h2>演示条码</h2><span class="muted">点一下直接试</span></div>
       <div id="scan-samples" class="scan-samples"></div>
-      <p class="hint">只内置 10 个演示条码，不是商品条码库——真实商品条码会提示「没找到」。自动识别请在安卓 Chrome（83+）里打开并允许摄像头；iPhone Safari / Windows 电脑 Chrome 不支持自动识别，请在下面手动输入。点演示条码会直接打开对应食物详情，再选份量和餐次就能记入今日。</p>
+      <p class="hint source-note">已接入 <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> 公共商品条码库（免费开放、无需登录）：扫到或输入真实条码，会自动查商品名、品牌、热量和三大营养素。数据库由志愿者共建，部分商品可能没收录或数据不全，查不到就换个词搜食物名。自动识别请在安卓 Chrome（83+）里打开并允许摄像头；iPhone Safari / Windows 电脑 Chrome 不支持自动识别，可在上面手动输入条码。</p>
+      <p class="hint">下面 10 个是本站演示条码（不是真实商品，点一下直接试）。</p>
     </section>
   </main>
 
