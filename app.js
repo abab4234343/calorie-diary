@@ -1018,8 +1018,8 @@
             if (!scanStream) return;
             bd.detect(v).then(function (codes) { if (codes && codes.length) scanLookupCode(codes[0].rawValue); }).catch(function () {});
           }, 500);
-        } catch (e) { setScanStatus('自动识别不可用，请手动输入条码。'); }
-      } else setScanStatus('这个浏览器不支持自动识别，请在下面手动输入条码。');
+        } catch (e) { setScanStatus('自动识别不可用（此浏览器不支持），请用安卓 Chrome 或手动输入条码。'); }
+      } else setScanStatus('这个浏览器不支持自动识别。请用安卓 Chrome 打开，或在下面手动输入条码。');
     }).catch(function (err) {
       setScanStatus('打不开摄像头：' + (err && err.message || '请检查权限') + '，可以手动输入条码。');
     });
@@ -1029,7 +1029,7 @@
     var code = String(raw || '').replace(/\s+/g, '');
     var hit = null;
     BARCODE_ALIASES.forEach(function (a) { if (code === a.code || code.indexOf(a.code) >= 0) hit = a; });
-    if (!hit) { setScanStatus('没找到这个条码。可以试试下面的演示条码，或直接搜索食物名称。'); showToast('未找到这个条码'); return; }
+    if (!hit) { setScanStatus('没找到这个条码：本站只内置了 10 个演示条码，没有接商品条码库。请直接搜索食物名称。'); showToast('演示条码里没有这个码'); return; }
     var f = FOOD_BY_ID.get(hit.foodId);
     if (!f) { setScanStatus('条码对应的食物不在了。'); return; }
     stopScanCamera();
