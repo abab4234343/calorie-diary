@@ -633,7 +633,7 @@
       });
       if (rows.length) body += '<tbody><tr class="nutri-group"><th colspan="3">' + g[0] + '</th></tr>' + rows.join('') + '</tbody>';
     });
-    var srcLabel = f.data_source === 'Open Food Facts' ? 'Open Food Facts' : 'USDA';
+    var srcLabel = f.data_source || 'USDA';
     return '<details class="nutri-details"><summary><b>查看完整营养表</b> <span class="muted">' + count + ' 项 · ' + srcLabel + ' 每 100g</span></summary>' +
       '<table class="nutri-table nutri-full"><thead><tr><th>营养素</th><th>每 100g</th><th>NRV%</th></tr></thead>' + body + '</table>' +
       '<p class="detail-note">NRV% = 营养素参考值百分比（按 2000 kcal 膳食计）；「—」= 该食物没有这项数据。</p></details>';
@@ -675,6 +675,10 @@
       h += '<h3 class="nutri-title">Open Food Facts 详细营养 <span class="muted">每 100g</span></h3>' +
         '<div class="nutri-block"><p class="usda-desc">来源：<a href="' + esc(f.source_url) + '" target="_blank" rel="noopener">Open Food Facts</a>' +
         ' · 条码 ' + esc(f.barcode) + ' · 志愿者共建数据，可能不全</p>' + fullNutritionHTML(f) + '</div>';
+    } else if (f.label_detail) {
+      h += '<h3 class="nutri-title">包装标签详细营养 <span class="muted">每 100g</span></h3>' +
+        '<div class="nutri-block"><p class="usda-desc">来源：' + esc(f.data_source || '包装标签补录') +
+        ' · 条码 ' + esc(f.barcode) + ' · 按包装背面营养成分表录入</p>' + fullNutritionHTML(f) + '</div>';
     } else {
       h += '<h3 class="nutri-title">USDA 详细营养 <span class="muted">每 100g</span></h3>';
       if (f.usda) {
@@ -1161,6 +1165,15 @@
       return;
     }
 
+    var localHit = null;
+    FOODS.forEach(function (f) { if (f.barcode === code) localHit = f; });
+    if (localHit) {
+      stopScanCamera();
+      setScanStatus('已识别：' + localHit.name + ' · ' + fmt(localHit.kcal) + ' kcal / ' + localHit.kcal_per + ' · ' + (localHit.data_source || '本地补录'));
+      openDetail(localHit.id);
+      return;
+    }
+
     var cached = FOOD_BY_ID.get('off-' + code);
     if (cached && cached.off_detail) {
       stopScanCamera();
@@ -1209,6 +1222,10 @@
       if (!f) return '';
       return '<button class="scan-sample" type="button" data-scan-code="' + a.code + '"><b>' + esc(f.name) + '</b><small>' + a.code + '</small></button>';
     }).join('');
+    var localBtn = FOODS.filter(function (f) { return f.barcode; }).map(function (f) {
+      return '<button class="scan-local-sample" type="button" data-scan-code="' + f.barcode + '"><b>' + esc(f.name) + '</b><small>' + f.barcode + ' · 包装标签补录</small></button>';
+    }).join('');
+    if ($('#scan-local-samples')) $('#scan-local-samples').innerHTML = localBtn;
     if (!$('#scan-status').textContent) setScanStatus('扫码或输入条码，自动查 Open Food Facts 商品库');
   }
 

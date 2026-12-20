@@ -438,3 +438,6 @@ button { cursor: pointer; }
 .scan-sample { border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent-ink); border-radius: 10px; padding: 7px 10px; font-size: 12px; text-align: left; }
 .scan-sample b { display: block; font-size: 13px; }
 .scan-sample small { color: var(--muted); font-size: 10px; letter-spacing: .02em; }
+.scan-local-sample { border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent-ink); border-radius: 10px; padding: 7px 10px; font-size: 12px; text-align: left; }
+.scan-local-sample b { display: block; font-size: 13px; }
+.scan-local-sample small { color: var(--muted); font-size: 10px; letter-spacing: .02em; }
