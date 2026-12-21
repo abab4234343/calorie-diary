@@ -397,7 +397,7 @@
   }
 
   // ---------- render: 食物搜索 ----------
-  var CATEGORIES = ['全部'].concat(Array.from(new Set(FOODS.map(function (f) { return f.category; })).values()));
+  var CATEGORIES = ['全部'].concat(Array.from(new Set(allFoods().map(function (f) { return f.category; })).values()));
 
   function renderChips() {
     $('#category-chips').innerHTML = CATEGORIES.map(function (c) {
@@ -429,9 +429,18 @@
     return s;
   }
 
+  function allFoods() {
+    var seen = {}, out = [];
+    FOODS.concat(state.customFoods || []).forEach(function (f) {
+      if (!f || !f.id || seen[f.id]) return;
+      seen[f.id] = 1; out.push(f);
+    });
+    return out;
+  }
+
   function getFiltered() {
     var q = ui.query.trim();
-    var list = FOODS.filter(function (f) { return ui.category === '全部' || f.category === ui.category; });
+    var list = allFoods().filter(function (f) { return ui.category === '全部' || f.category === ui.category; });
     if (q) {
       list = list.map(function (f) { return [f, searchScore(f, q)]; })
         .filter(function (x) { return x[1] > 0; })
@@ -446,7 +455,7 @@
     var list = getFiltered();
     $('#search-count').textContent = ui.query.trim() || ui.category !== '全部'
       ? '找到 ' + list.length + ' 条'
-      : '共 ' + FOODS.length + ' 条 · 点一条看「详细营养成分表」';
+      : '共 ' + allFoods().length + ' 条 · 点一条看「详细营养成分表」';
 
     if (!list.length) {
       $('#food-list').innerHTML = '<div class="card" style="text-align:center;color:var(--muted)">找不到「' + esc(ui.query) + '」。<br>换个词试试，比如「米饭」「鸡胸肉」「奶茶」。</div>';
@@ -634,8 +643,8 @@
       if (rows.length) body += '<tbody><tr class="nutri-group"><th colspan="3">' + g[0] + '</th></tr>' + rows.join('') + '</tbody>';
     });
     var srcLabel = f.data_source || 'USDA';
-    return '<details class="nutri-details"><summary><b>查看完整营养表</b> <span class="muted">' + count + ' 项 · ' + srcLabel + ' 每 100g</span></summary>' +
-      '<table class="nutri-table nutri-full"><thead><tr><th>营养素</th><th>每 100g</th><th>NRV%</th></tr></thead>' + body + '</table>' +
+    return '<details class="nutri-details"><summary><b>查看完整营养表</b> <span class="muted">' + count + ' 项 · ' + srcLabel + ' ' + esc(perText(f)) + '</span></summary>' +
+      '<table class="nutri-table nutri-full"><thead><tr><th>营养素</th><th>' + esc(perText(f)) + '</th><th>NRV%</th></tr></thead>' + body + '</table>' +
       '<p class="detail-note">NRV% = 营养素参考值百分比（按 2000 kcal 膳食计）；「—」= 该食物没有这项数据。</p></details>';
   }
 
@@ -676,7 +685,7 @@
         '<div class="nutri-block"><p class="usda-desc">来源：<a href="' + esc(f.source_url) + '" target="_blank" rel="noopener">Open Food Facts</a>' +
         ' · 条码 ' + esc(f.barcode) + ' · 志愿者共建数据，可能不全</p>' + fullNutritionHTML(f) + '</div>';
     } else if (f.label_detail) {
-      h += '<h3 class="nutri-title">包装标签详细营养 <span class="muted">每 100g</span></h3>' +
+      h += '<h3 class="nutri-title">包装标签详细营养 <span class="muted">' + esc(perText(f)) + '</span></h3>' +
         '<div class="nutri-block"><p class="usda-desc">来源：' + esc(f.data_source || '包装标签补录') +
         ' · 条码 ' + esc(f.barcode) + ' · 按包装背面营养成分表录入</p>' + fullNutritionHTML(f) + '</div>';
     } else {
@@ -1010,6 +1019,72 @@
     return /^\d{8,14}$/.test(code) ? code : '';
   }
 
+  function showScanManualForm(code) {
+    var form = $('#scan-manual-form');
+    if (!form) return;
+    form.classList.remove('hidden');
+    var toggle = $('#scan-manual-toggle');
+    if (toggle) toggle.textContent = '收起补录表单';
+    if (code) {
+      var c = normalizeBarcode(code);
+      if (c && $('#manual-barcode')) $('#manual-barcode').value = c;
+    }
+    if (form.scrollIntoView) { try { form.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  }
+
+  function toggleScanManualForm() {
+    var form = $('#scan-manual-form');
+    if (!form) return;
+    if (form.classList.contains('hidden')) showScanManualForm('');
+    else {
+      form.classList.add('hidden');
+      var toggle = $('#scan-manual-toggle');
+      if (toggle) toggle.textContent = '＋ 按包装标签补录';
+    }
+  }
+
+  function manualNum(id) {
+    var raw = (($('#' + id) && $('#' + id).value) || '').trim();
+    if (raw === '') return null;
+    var v = Number(raw);
+    return isFinite(v) && v >= 0 ? v : NaN;
+  }
+
+  function addUserFoodFromLabel() {
+    var code = normalizeBarcode($('#manual-barcode').value);
+    var name = ($('#manual-name').value || '').trim();
+    var kcal = manualNum('manual-kcal');
+    var protein = manualNum('manual-protein'), fat = manualNum('manual-fat'), carbs = manualNum('manual-carbs'), sodium = manualNum('manual-sodium');
+    if (!code) { showToast('请输入 8–14 位数字条码'); return; }
+    if (!name) { showToast('请填商品名称'); return; }
+    if (kcal == null || isNaN(kcal) || kcal <= 0) { showToast('请填每 100g 的能量 kcal'); return; }
+    if ([protein, fat, carbs, sodium].some(function (v) { return v !== null && isNaN(v); })) { showToast('营养数字要填 0 或正数'); return; }
+    var basis = $('#manual-basis').value === '100ml' ? '100ml' : '100g';
+    var id = 'user-' + code;
+    var d = { energy_kcal: round1(kcal) };
+    if (protein != null) d.protein_g = round1(protein);
+    if (fat != null) d.fat_g = round1(fat);
+    if (carbs != null) d.carbohydrate_g = round1(carbs);
+    if (sodium != null) d.sodium_mg = round1(sodium);
+    var f = {
+      id: id, name: name, brand: ($('#manual-brand').value || '').trim(), category: '扫码商品', group: '我的补录',
+      spec: ($('#manual-spec').value || '').trim() || basis, barcode: code, kcal: round1(kcal), kcal_per: basis,
+      protein_g: protein == null ? null : round1(protein), fat_g: fat == null ? null : round1(fat),
+      carbs_g: carbs == null ? null : round1(carbs), sodium_mg: sodium == null ? null : round1(sodium),
+      data_source: '用户补录 · 包装标签', label_detail: true, usda_detail: d
+    };
+    state.customFoods = (state.customFoods || []).filter(function (x) { return x.id !== id; });
+    state.customFoods.push(f);
+    FOOD_BY_ID.set(id, f);
+    saveState();
+    renderScan();
+    setScanStatus('已补录：' + name + ' · ' + fmt(f.kcal) + ' kcal / ' + f.kcal_per);
+    showToast('已保存你的补录：' + name);
+    $('#scan-manual-form').classList.add('hidden');
+    $('#scan-manual-toggle').textContent = '＋ 按包装标签补录';
+    openDetail(id);
+  }
+
   function stopScanCamera() {
     if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
     if (scanStream) {
@@ -1166,7 +1241,7 @@
     }
 
     var localHit = null;
-    FOODS.forEach(function (f) { if (f.barcode === code) localHit = f; });
+    allFoods().forEach(function (f) { if (f.barcode === code) localHit = f; });
     if (localHit) {
       stopScanCamera();
       setScanStatus('已识别：' + localHit.name + ' · ' + fmt(localHit.kcal) + ' kcal / ' + localHit.kcal_per + ' · ' + (localHit.data_source || '本地补录'));
@@ -1198,8 +1273,9 @@
         clearTimeout(timer);
         if (token !== scanLookupToken) return;
         if (!data || data.status !== 1 || !data.product) {
-          setScanStatus('没找到这个条码：Open Food Facts 也没收录。可以换个条码，或直接搜索食物名手动记。');
+          setScanStatus('没找到这个条码：Open Food Facts 也没收录。已展开下方「按包装标签补录」，填一下就能用；也可以直接搜索食物名。');
           showToast('Open Food Facts 没有收录这个条码');
+          showScanManualForm(code);
           return;
         }
         var f = buildOffFood(data.product, code);
@@ -1212,7 +1288,8 @@
       .catch(function () {
         clearTimeout(timer);
         if (token !== scanLookupToken) return;
-        setScanStatus('查询 Open Food Facts 失败（网络或跨域）。请稍后重试，或直接搜索食物名。');
+        setScanStatus('查询 Open Food Facts 失败（网络或跨域）。请稍后重试，也可在下面按包装标签补录。');
+        showScanManualForm(code);
       });
   }
 
@@ -1222,8 +1299,9 @@
       if (!f) return '';
       return '<button class="scan-sample" type="button" data-scan-code="' + a.code + '"><b>' + esc(f.name) + '</b><small>' + a.code + '</small></button>';
     }).join('');
-    var localBtn = FOODS.filter(function (f) { return f.barcode; }).map(function (f) {
-      return '<button class="scan-local-sample" type="button" data-scan-code="' + f.barcode + '"><b>' + esc(f.name) + '</b><small>' + f.barcode + ' · 包装标签补录</small></button>';
+    var localFoods = FOODS.filter(function (f) { return f.barcode; }).concat((state.customFoods || []).filter(function (f) { return f && f.barcode && f.id && f.id.indexOf('user-') === 0; }));
+    var localBtn = localFoods.map(function (f) {
+      return '<button class="scan-local-sample" type="button" data-scan-code="' + f.barcode + '"><b>' + esc(f.name) + '</b><small>' + f.barcode + ' · ' + (f.id.indexOf('user-') === 0 ? '我的补录' : '包装标签补录') + '</small></button>';
     }).join('');
     if ($('#scan-local-samples')) $('#scan-local-samples').innerHTML = localBtn;
     if (!$('#scan-status').textContent) setScanStatus('扫码或输入条码，自动查 Open Food Facts 商品库');
@@ -1299,6 +1377,8 @@
       else scanLookupCode(scv);
       return;
     }
+    if (el.id === 'scan-manual-toggle') { toggleScanManualForm(); return; }
+    if (el.id === 'scan-manual-submit') { addUserFoodFromLabel(); return; }
     if (el.id === 'stats-weight-save') {
       var swv = Number($('#stats-weight-input').value);
       if (isFinite(swv) && swv >= 30 && swv <= 200) {

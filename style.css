@@ -441,3 +441,7 @@ button { cursor: pointer; }
 .scan-local-sample { border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent-ink); border-radius: 10px; padding: 7px 10px; font-size: 12px; text-align: left; }
 .scan-local-sample b { display: block; font-size: 13px; }
 .scan-local-sample small { color: var(--muted); font-size: 10px; letter-spacing: .02em; }
+.scan-manual-form { text-align: left; margin-top: 10px; }
+.scan-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.scan-form-grid input, .scan-form-grid select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 14px; background: var(--card); color: var(--ink); }
+.scan-form-grid .full { grid-column: 1 / -1; }
