@@ -175,6 +175,30 @@
         <button class="secondary-btn" id="scan-lookup-btn" type="button">查条码</button>
       </div>
     </section>
+    <section class="card" id="scan-manual-card">
+      <div class="section-head"><h2>没找到？自己补录</h2><span class="muted">包装标签</span></div>
+      <button class="secondary-btn" id="scan-manual-toggle" type="button">＋ 按包装标签补录</button>
+      <div class="scan-manual-form hidden" id="scan-manual-form">
+        <div class="scan-form-grid">
+          <input id="manual-barcode" inputmode="numeric" autocomplete="off" placeholder="条码（8–14 位）" aria-label="补录条码">
+          <select id="manual-basis" aria-label="营养表基准">
+            <option value="100g">每 100 g</option>
+            <option value="100ml">每 100 ml</option>
+          </select>
+          <input id="manual-name" class="full" type="text" placeholder="商品名称（必填）" aria-label="商品名称">
+          <input id="manual-brand" type="text" placeholder="品牌（可选）" aria-label="品牌">
+          <input id="manual-spec" type="text" placeholder="规格（可选，如 100g）" aria-label="规格">
+          <input id="manual-kcal" type="number" inputmode="decimal" min="0" step="0.1" placeholder="能量 kcal（按上面基准）" aria-label="能量 kcal">
+          <input id="manual-protein" type="number" inputmode="decimal" min="0" step="0.1" placeholder="蛋白质 g（可选）" aria-label="蛋白质 g">
+          <input id="manual-fat" type="number" inputmode="decimal" min="0" step="0.1" placeholder="脂肪 g（可选）" aria-label="脂肪 g">
+          <input id="manual-carbs" type="number" inputmode="decimal" min="0" step="0.1" placeholder="碳水 g（可选）" aria-label="碳水 g">
+          <input id="manual-sodium" type="number" inputmode="decimal" min="0" step="0.1" placeholder="钠 mg（可选）" aria-label="钠 mg">
+        </div>
+        <button class="primary-btn" id="scan-manual-submit" type="button">保存补录并看详情</button>
+        <p class="hint">包装写的是千焦：能量 ÷ 4.184 填 kcal（1799 kJ ≈ 430 kcal）。补录只存在这台设备，下次扫这个条码会自动命中。</p>
+      </div>
+      <p class="hint">别的渠道：<a href="https://world.openfoodfacts.org/contribute" target="_blank" rel="noopener">去 Open Food Facts 官方投稿</a>（审核后全网可查）；也可以在淘宝/京东直接搜条码，拿商品名和包装图回来补录。</p>
+    </section>
     <section class="card" id="scan-local-card">
       <div class="section-head"><h2>已补录条码</h2><span class="muted">包装标签</span></div>
       <div id="scan-local-samples" class="scan-samples"></div>
@@ -252,7 +276,7 @@
 
     <section class="card">
       <div class="section-head"><h2>关于这份食物库</h2></div>
-      <p class="muted">408 条食物：407 条中国常见食品（health-coach 的 cn-brands.md（MIT）339 条 + 新补 68 条生鲜果蔬、肉蛋水产和粗粮豆类）+ 1 条包装标签补录。其中 104 条基础食材带 USDA FoodData Central 详细营养（每 100g 标准值）。</p>
+      <p class="muted">463 条食物：407 条中国常见食品（health-coach 的 cn-brands.md（MIT）339 条 + 新补 68 条生鲜果蔬、肉蛋水产和粗粮豆类）+ 1 条包装标签补录 + 55 条炒菜类家常菜（估算，1 份约 300g）。其中 104 条基础食材带 USDA FoodData Central 详细营养（每 100g 标准值）。</p>
     </section>
   </main>
 

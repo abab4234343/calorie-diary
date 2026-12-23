@@ -688,6 +688,9 @@
       h += '<h3 class="nutri-title">包装标签详细营养 <span class="muted">' + esc(perText(f)) + '</span></h3>' +
         '<div class="nutri-block"><p class="usda-desc">来源：' + esc(f.data_source || '包装标签补录') +
         ' · 条码 ' + esc(f.barcode) + ' · 按包装背面营养成分表录入</p>' + fullNutritionHTML(f) + '</div>';
+    } else if (f.data_source === '家常炒菜估算') {
+      h += '<h3 class="nutri-title">家常炒菜估算 <span class="muted">1 份约 300g</span></h3>' +
+        '<div class="nutri-block"><p class="usda-desc">按常见家常做法估算，含烹调用油；不是检测值，实际随用油量浮动 ±20%。</p></div>';
     } else {
       h += '<h3 class="nutri-title">USDA 详细营养 <span class="muted">每 100g</span></h3>';
       if (f.usda) {
