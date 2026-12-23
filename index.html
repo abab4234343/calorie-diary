@@ -276,9 +276,19 @@
 
     <section class="card">
       <div class="section-head"><h2>关于这份食物库</h2></div>
-      <p class="muted">463 条食物：407 条中国常见食品（health-coach 的 cn-brands.md（MIT）339 条 + 新补 68 条生鲜果蔬、肉蛋水产和粗粮豆类）+ 1 条包装标签补录 + 55 条炒菜类家常菜（估算，1 份约 300g）。其中 104 条基础食材带 USDA FoodData Central 详细营养（每 100g 标准值）。</p>
+      <p class="muted">463 条食物：407 条中国常见食品（health-coach 的 cn-brands.md（MIT）339 条 + 新补 68 条生鲜果蔬、肉蛋水产和粗粮豆类）+ 1 条包装标签补录 + 55 条炒菜类家常菜（估算，1 份约 300g）。其中 104 条基础食材带 USDA FoodData Central 详细营养（每 100g 标准值）；60 条按个/块/片计量的食物支持填「吃几个」换算。</p>
     </section>
   </main>
+
+  <!-- 首页底部悬浮快捷记录：固定在底部导航上方，滚动时跟着走 -->
+  <div class="quick-log-dock" id="quick-log-dock" role="region" aria-label="快捷记录">
+    <div class="quick-log-copy">
+      <span class="quick-log-title">快捷记录</span>
+      <span class="quick-log-status" id="quick-log-status" aria-live="polite">今天还没记录</span>
+    </div>
+    <button class="quick-log-btn quick-log-food" type="button" data-quick-log="food">记饮食</button>
+    <button class="quick-log-btn quick-log-exercise" type="button" data-quick-log="exercise">记运动</button>
+  </div>
 
   <nav class="tabbar" role="tablist" aria-label="主导航">
     <button type="button" data-tab="home" class="tab active">今日</button>

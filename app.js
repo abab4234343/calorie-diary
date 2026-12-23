@@ -106,7 +106,18 @@
 
   function uid() { return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
+  function getPieceInfo(f) {
+    var count = num(f.piece_count);
+    if (count != null && count > 0) return { count: count, unit: f.piece_unit || '个' };
+    var m = String(f.name || '').match(/[（(]\s*(\d+)\s*(个|块|片|串|根|只|碗|杯|瓶|罐|粒|条)\s*[）)]/);
+    if (m) return { count: Number(m[1]), unit: m[2] };
+    if (f.kcal_per === '颗' || f.kcal_per === '片') return { count: 1, unit: f.kcal_per };
+    return null;
+  }
+
   function portionName(f) {
+    var pc = getPieceInfo(f);
+    if (pc) return '1 ' + pc.unit;
     if (f.kcal_per === '份') return '1 份';
     if (f.kcal_per === '100ml') return '100ml';
     if (f.kcal_per === '100g') return '100g';
@@ -120,6 +131,11 @@
   // 返回这种食物的可选份量（每项 = 单价热量的基准）
   function getPortions(f) {
     var out = [];
+    var pc = getPieceInfo(f);
+    if (pc && pc.count > 1) {
+      out.push({ label: '1 ' + pc.unit, kcal: f.kcal / pc.count });
+      return out;
+    }
     if (num(f.kcal_per_serving) != null && f.kcal_per !== '份') {
       out.push({ label: '整份' + (f.spec ? '（' + f.spec + '）' : ''), kcal: f.kcal_per_serving });
       out.push({ label: portionName(f), kcal: f.kcal });
@@ -163,9 +179,12 @@
     entries.forEach(function (e) {
       var f = FOOD_BY_ID.get(e.foodId);
       if (!f) return;
-      out.protein += (num(f.protein_g) || 0) * (Number(e.qty) || 0);
-      out.fat += (num(f.fat_g) || 0) * (Number(e.qty) || 0);
-      out.carbs += (num(f.carbs_g) || 0) * (Number(e.qty) || 0);
+      var eq = Number(e.qty) || 0;
+      var uk = Number(e.unitKcal);
+      var factor = (isFinite(uk) && uk > 0 && Number(f.kcal) > 0) ? eq * uk / Number(f.kcal) : eq;
+      out.protein += (num(f.protein_g) || 0) * factor;
+      out.fat += (num(f.fat_g) || 0) * factor;
+      out.carbs += (num(f.carbs_g) || 0) * factor;
     });
     return out;
   }
@@ -394,6 +413,14 @@
             '</div>';
         }).join('')
       : '<p class="meal-empty">今天还没有运动，去「运动」看看。</p>';
+
+    var qlStatus = $('#quick-log-status');
+    if (qlStatus) {
+      var wmins = sum(workouts, function (w) { return Number(w.minutes) || 0; });
+      qlStatus.textContent = (entries.length || workouts.length)
+        ? '今日 ' + entries.length + ' 条 · 运动 ' + fmt(wmins) + ' 分钟'
+        : '今天还没记录';
+    }
   }
 
   // ---------- render: 食物搜索 ----------
@@ -653,6 +680,9 @@
     var p = portions[d.portionIndex] || portions[0];
     var qty = Number(d.qty) || 1;
     var calc = (p.kcal || 0) * qty;
+    var pc = getPieceInfo(f);
+    var byPiece = !!(pc && pc.count > 1);
+    var ratio = byPiece ? qty / pc.count : qty;
 
     var sub = [f.brand, f.category, f.spec, f.group].filter(Boolean).join(' · ');
     var h = '<div class="sheet-top"><div><h2 id="detail-title">' + esc(f.name) + '</h2>' +
@@ -710,19 +740,23 @@
     }
 
     // 份量 & 餐次
-    h += '<div class="portion"><h3>吃多少</h3><div class="portion-opts">' + portions.map(function (o, i) {
+    h += '<div class="portion"><h3>吃多少' + (byPiece ? ' <span class="muted">按' + esc(pc.unit) + '算</span>' : '') + '</h3><div class="portion-opts">' + portions.map(function (o, i) {
       return '<button class="portion-opt' + (i === d.portionIndex ? ' active' : '') + '" type="button" data-portion="' + i + '">' +
         esc(o.label) + ' · ' + fmt(o.kcal) + ' kcal</button>';
-    }).join('') + '</div></div>';
+    }).join('') + '</div>' +
+      (byPiece ? '<p class="detail-note piece-hint">这一份共 ' + pc.count + ' ' + esc(pc.unit) + '，1 ' + esc(pc.unit) + ' ≈ ' + fmt(f.kcal / pc.count) + ' kcal。在下面填「吃几' + esc(pc.unit) + '」自动算。</p>' : '') +
+      '</div>';
 
     var macroCalc = '';
-    if (num(f.protein_g) != null) macroCalc += ' · 蛋白质 <span id="calc-protein">' + fmt(f.protein_g * qty) + '</span>g';
-    if (num(f.fat_g) != null) macroCalc += ' · 脂肪 <span id="calc-fat">' + fmt(f.fat_g * qty) + '</span>g';
-    if (num(f.carbs_g) != null) macroCalc += ' · 碳水 <span id="calc-carbs">' + fmt(f.carbs_g * qty) + '</span>g';
+    if (num(f.protein_g) != null) macroCalc += ' · 蛋白质 <span id="calc-protein">' + fmt(f.protein_g * ratio) + '</span>g';
+    if (num(f.fat_g) != null) macroCalc += ' · 脂肪 <span id="calc-fat">' + fmt(f.fat_g * ratio) + '</span>g';
+    if (num(f.carbs_g) != null) macroCalc += ' · 碳水 <span id="calc-carbs">' + fmt(f.carbs_g * ratio) + '</span>g';
 
+    var qtyMin = byPiece ? 1 : 0.25;
+    var qtyStep = byPiece ? 1 : 0.25;
     h += '<div class="qty-row">' +
       '<button class="qty-btn" type="button" data-qty="-1" aria-label="减少">−</button>' +
-      '<input class="qty-input" id="qty-input" type="number" min="0.25" max="99" step="0.25" value="' + qty + '" aria-label="份数">' +
+      '<input class="qty-input" id="qty-input" type="number" min="' + qtyMin + '" max="99" step="' + qtyStep + '" value="' + qty + '" aria-label="' + (byPiece ? '吃几' + esc(pc.unit) : '份数') + '">' +
       '<button class="qty-btn" type="button" data-qty="1" aria-label="增加">＋</button>' +
       '<span class="calc-line" style="margin:0 0 0 4px">≈ <b id="calc-kcal">' + fmt(calc) + '</b> kcal' + macroCalc + '</span></div>';
 
@@ -860,6 +894,8 @@
     ['home', 'food', 'exercise', 'stats', 'community', 'me', 'skin', 'scan'].forEach(function (x) {
       $('#view-' + x).classList.toggle('hidden', x !== tab);
     });
+    var quickDock = $('#quick-log-dock');
+    if (quickDock) quickDock.classList.toggle('hidden', tab !== 'home');
     $$('.tabbar .tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
     if (tab === 'home') renderHome();
     if (tab === 'food') renderFoodList();
@@ -1337,9 +1373,11 @@
     if (el.id === 'sheet-add-exercise') { addExerciseFromDetail(); return; }
     if (el.dataset.portion != null) { ui.detail.portionIndex = Number(el.dataset.portion); refreshDetail(); return; }
     if (el.dataset.qty != null) {
+      var qf = FOOD_BY_ID.get(ui.detail.foodId);
+      var qstep = getPieceInfo(qf) ? 1 : 0.25;
       var v = Number(ui.detail.qty) || 1;
-      v += Number(el.dataset.qty) * 0.25;
-      if (v < 0.25) v = 0.25;
+      v += Number(el.dataset.qty) * qstep;
+      if (v < qstep) v = qstep;
       ui.detail.qty = Math.round(v * 100) / 100;
       refreshDetail(); return;
     }
@@ -1351,6 +1389,8 @@
       $('#search-input').focus();
       return;
     }
+    if (el.dataset.quickLog === 'food') { switchTab('food'); $('#search-input').focus(); return; }
+    if (el.dataset.quickLog === 'exercise') { switchTab('exercise'); $('#exercise-search-input').focus(); return; }
     if (el.id === 'quick-add') { switchTab('food'); $('#search-input').focus(); return; }
     if (el.id === 'scan-entry') { switchTab('scan'); return; }
     if (el.id === 'go-me') { switchTab('me'); return; }
@@ -1470,16 +1510,20 @@
     if (ev.target.id === 'qty-input' && ui.detail) {
       var n = Number(ev.target.value);
       if (isFinite(n) && n > 0) {
+        var qf = FOOD_BY_ID.get(ui.detail.foodId);
+        var qpc = getPieceInfo(qf);
+        if (qpc) n = Math.max(1, Math.round(n));
         ui.detail.qty = n;
-        var f = FOOD_BY_ID.get(ui.detail.foodId);
+        var f = qf;
         var p = getPortions(f)[ui.detail.portionIndex] || getPortions(f)[0];
         var b = document.querySelector('#sheet-add');
         if (b) b.textContent = '加入' + ui.detail.meal + ' · ' + fmt(p.kcal * n) + ' kcal';
         var c = document.querySelector('#calc-kcal');
         if (c) c.textContent = fmt(p.kcal * n);
-        if (num(f.protein_g) != null) { var cp = document.querySelector('#calc-protein'); if (cp) cp.textContent = fmt(f.protein_g * n); }
-        if (num(f.fat_g) != null) { var cf = document.querySelector('#calc-fat'); if (cf) cf.textContent = fmt(f.fat_g * n); }
-        if (num(f.carbs_g) != null) { var cc = document.querySelector('#calc-carbs'); if (cc) cc.textContent = fmt(f.carbs_g * n); }
+        var qratio = qpc && qpc.count > 1 ? n / qpc.count : n;
+        if (num(f.protein_g) != null) { var cp = document.querySelector('#calc-protein'); if (cp) cp.textContent = fmt(f.protein_g * qratio); }
+        if (num(f.fat_g) != null) { var cf = document.querySelector('#calc-fat'); if (cf) cf.textContent = fmt(f.fat_g * qratio); }
+        if (num(f.carbs_g) != null) { var cc = document.querySelector('#calc-carbs'); if (cc) cc.textContent = fmt(f.carbs_g * qratio); }
       }
       return;
     }
