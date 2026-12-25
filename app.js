@@ -681,7 +681,7 @@
     var qty = Number(d.qty) || 1;
     var calc = (p.kcal || 0) * qty;
     var pc = getPieceInfo(f);
-    var byPiece = !!(pc && pc.count > 1);
+    var byPiece = !!pc;
     var ratio = byPiece ? qty / pc.count : qty;
 
     var sub = [f.brand, f.category, f.spec, f.group].filter(Boolean).join(' · ');
@@ -721,6 +721,9 @@
     } else if (f.data_source === '家常炒菜估算') {
       h += '<h3 class="nutri-title">家常炒菜估算 <span class="muted">1 份约 300g</span></h3>' +
         '<div class="nutri-block"><p class="usda-desc">按常见家常做法估算，含烹调用油；不是检测值，实际随用油量浮动 ±20%。</p></div>';
+    } else if (f.data_source === '禽肉估算') {
+      h += '<h3 class="nutri-title">禽肉熟食估算 <span class="muted">1 个</span></h3>' +
+        '<div class="nutri-block"><p class="usda-desc">按常见禽肉熟食做法估算，含调味/烹调用油；不是检测值，实际随大小和做法浮动 ±20%。</p></div>';
     } else {
       h += '<h3 class="nutri-title">USDA 详细营养 <span class="muted">每 100g</span></h3>';
       if (f.usda) {
@@ -744,7 +747,7 @@
       return '<button class="portion-opt' + (i === d.portionIndex ? ' active' : '') + '" type="button" data-portion="' + i + '">' +
         esc(o.label) + ' · ' + fmt(o.kcal) + ' kcal</button>';
     }).join('') + '</div>' +
-      (byPiece ? '<p class="detail-note piece-hint">这一份共 ' + pc.count + ' ' + esc(pc.unit) + '，1 ' + esc(pc.unit) + ' ≈ ' + fmt(f.kcal / pc.count) + ' kcal。在下面填「吃几' + esc(pc.unit) + '」自动算。</p>' : '') +
+      (byPiece ? '<p class="detail-note piece-hint">' + (pc.count > 1 ? '这一份共 ' + pc.count + ' ' + esc(pc.unit) + '，' : '') + '1 ' + esc(pc.unit) + ' ≈ ' + fmt(f.kcal / pc.count) + ' kcal。在下面填「吃几' + esc(pc.unit) + '」自动算。</p>' : '') +
       '</div>';
 
     var macroCalc = '';
